@@ -384,6 +384,23 @@ export function clearAdminOverrides(): void {
   }
 }
 
+const DEFAULT_ADMIN_IDS = ['admin@sistec.ac.in', 'transport@sistec.ac.in', 'admin'];
+
+function getAllowedAdminIds(): string[] {
+  const configured = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim();
+  if (!configured) return DEFAULT_ADMIN_IDS;
+  const list = configured
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return list.length > 0 ? list : DEFAULT_ADMIN_IDS;
+}
+
+function getExpectedAdminPassword(): string {
+  const configured = (import.meta.env.VITE_ADMIN_PASSWORD as string | undefined)?.trim();
+  return configured || 'Sagar@2026';
+}
+
 export async function authenticateAdmin(
   identifier: string,
   password: string,
@@ -393,7 +410,7 @@ export async function authenticateAdmin(
   const pw = password;
 
   if (user.length < 3) {
-    return { ok: false, error: 'Enter your admin ID or SISTec staff email.' };
+    return { ok: false, error: 'Enter your Admin ID or SISTec staff email.' };
   }
   if (pw.length < 6) {
     return { ok: false, error: 'Admin password must be at least 6 characters.' };
@@ -414,18 +431,21 @@ export async function authenticateAdmin(
         const data = (await res.json().catch(() => ({}))) as {
           userName?: string;
           token?: string;
+          role?: string;
+          isAdmin?: boolean;
         };
-        return {
-          ok: true,
-          session: {
-            identifier: user,
-            displayName: data.userName || formatDisplayName(user),
-            role: 'Fleet Admin',
-            isDemo: false,
-            token: data.token || `st_admin_live_${Date.now()}`,
-            signedInAt: new Date().toISOString(),
-          },
-        };
+        if (data.isAdmin === true || data.role?.toLowerCase() === 'admin') {
+          return {
+            ok: true,
+            session: {
+              identifier: user,
+              displayName: data.userName || formatDisplayName(user),
+              role: 'Fleet Admin',
+              token: data.token || `st_admin_live_${Date.now()}`,
+              signedInAt: new Date().toISOString(),
+            },
+          };
+        }
       }
       if (res.status === 401 || res.status === 403) {
         const errData = (await res.json().catch(() => ({}))) as { message?: string };
@@ -438,16 +458,31 @@ export async function authenticateAdmin(
     }
   }
 
+  const normalizedId = user.toLowerCase();
+  const allowedIds = getAllowedAdminIds();
+  const expectedPw = getExpectedAdminPassword();
+
+  if (allowedIds.includes(normalizedId) && pw === expectedPw) {
+    return {
+      ok: true,
+      session: {
+        identifier: user,
+        displayName:
+          normalizedId === 'transport@sistec.ac.in'
+            ? 'Transport Control'
+            : normalizedId === 'admin' || normalizedId === 'admin@sistec.ac.in'
+            ? 'Fleet Admin'
+            : formatDisplayName(user),
+        role: normalizedId === 'transport@sistec.ac.in' ? 'Transport Control' : 'Fleet Admin',
+        token: `st_admin_${Date.now()}`,
+        signedInAt: new Date().toISOString(),
+      },
+    };
+  }
+
   return {
-    ok: true,
-    session: {
-      identifier: user,
-      displayName: formatDisplayName(user),
-      role: 'Fleet Admin',
-      isDemo: false,
-      token: `st_admin_${Date.now()}`,
-      signedInAt: new Date().toISOString(),
-    },
+    ok: false,
+    error: 'Invalid Admin ID or password.',
   };
 }
 

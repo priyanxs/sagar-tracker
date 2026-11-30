@@ -159,7 +159,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-5"
-      style={{ background: 'rgba(0, 0, 0, 0.56)', backdropFilter: 'blur(6px)' }}
+      style={{ background: 'rgba(0, 0, 0, 0.58)', backdropFilter: 'blur(10px)' }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -168,7 +168,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={isNew ? 'Add Bus Route' : `Edit ${draft.route_no}`}
-        className="liquid-glass liquid-glass-elevated st-pop-in flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] sm:rounded-[26px]"
+        className="liquid-glass liquid-glass-elevated st-pop-in flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] sm:rounded-[28px]"
       >
         {/* Header */}
         <div
@@ -279,13 +279,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
             </div>
 
             {/* Driver & GPS Row */}
-            <div
-              className="space-y-3 rounded-2xl p-3.5"
-              style={{
-                background: 'var(--input-bg)',
-                border: '1px solid var(--glass-border)',
-              }}
-            >
+            <div className="glass-subcard space-y-3 rounded-2xl p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   Driver &amp; GPS Hardware
@@ -374,12 +368,8 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
 
               {draft.stops.length === 0 ? (
                 <div
-                  className="rounded-2xl p-4 text-center text-xs"
-                  style={{
-                    background: 'var(--input-bg)',
-                    border: '1px solid var(--glass-border)',
-                    color: 'var(--text-muted)',
-                  }}
+                  className="glass-subcard rounded-2xl p-4 text-center text-xs"
+                  style={{ color: 'var(--text-muted)' }}
                 >
                   No fixed stops configured (direct Bhopal Transit unit).
                 </div>
@@ -388,11 +378,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                   {draft.stops.map((stop, idx) => (
                     <div
                       key={`${idx}-${stop.s_no}`}
-                      className="rounded-2xl p-2.5"
-                      style={{
-                        background: 'var(--input-bg)',
-                        border: '1px solid var(--glass-border)',
-                      }}
+                      className="glass-subcard rounded-2xl p-2.5"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span

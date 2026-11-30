@@ -2,58 +2,60 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
-  --bg-canvas: #08090c;
+  --bg-canvas: #07090e;
   --text-primary: #fafafa;
-  --text-secondary: #a5a6ad;
-  --text-muted: #6e7079;
-  --glass-bg: rgba(13, 17, 25, 0.46);
-  --glass-bg-elevated: rgba(16, 20, 30, 0.68);
-  --glass-bg-hover: rgba(255, 255, 255, 0.12);
-  --glass-border: rgba(255, 255, 255, 0.19);
+  --text-secondary: #b4b7c2;
+  --text-muted: #787d8a;
+  --glass-bg: rgba(14, 19, 30, 0.44);
+  --glass-bg-elevated: rgba(18, 24, 38, 0.56);
+  --glass-sub-bg: rgba(255, 255, 255, 0.055);
+  --glass-bg-hover: rgba(255, 255, 255, 0.11);
+  --glass-border: rgba(255, 255, 255, 0.18);
   --glass-border-strong: rgba(255, 255, 255, 0.30);
-  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-  --glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.58), 0 6px 18px rgba(0, 0, 0, 0.36);
-  --accent-glow: rgba(6, 193, 103, 0.28);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.54), 0 8px 20px rgba(0, 0, 0, 0.34);
+  --accent-glow: rgba(6, 193, 103, 0.30);
   --hairline: rgba(255, 255, 255, 0.11);
   --cta-bg: #ffffff;
-  --cta-fg: #000000;
+  --cta-fg: #05070a;
   --cta-hover: #e4e4e7;
   --accent-live: #06c167;
-  --accent-live-soft: rgba(6, 193, 103, 0.15);
-  --accent-live-border: rgba(6, 193, 103, 0.36);
+  --accent-live-soft: rgba(6, 193, 103, 0.16);
+  --accent-live-border: rgba(6, 193, 103, 0.38);
   --accent-campus: #3b82f6;
   --accent-warn: #f59e0b;
   --accent-danger: #ef4444;
-  --input-bg: rgba(255, 255, 255, 0.085);
+  --input-bg: rgba(255, 255, 255, 0.075);
   --focus-ring: rgba(255, 255, 255, 0.45);
   color-scheme: dark;
 }
 
 html.light {
-  --bg-canvas: #eef1f5;
-  --text-primary: #09090b;
-  --text-secondary: #343741;
-  --text-muted: #5a5e6b;
-  --glass-bg: rgba(255, 255, 255, 0.32);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.54);
-  --glass-bg-hover: rgba(16, 18, 28, 0.065);
-  --glass-border: rgba(16, 18, 28, 0.16);
-  --glass-border-strong: rgba(16, 18, 28, 0.26);
-  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(16, 18, 28, 0.07);
-  --glass-shadow: 0 22px 52px rgba(16, 18, 28, 0.16), 0 6px 16px rgba(16, 18, 28, 0.09);
+  --bg-canvas: #e5ebf3;
+  --text-primary: #090b10;
+  --text-secondary: #303542;
+  --text-muted: #596070;
+  --glass-bg: rgba(255, 255, 255, 0.34);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.50);
+  --glass-sub-bg: rgba(255, 255, 255, 0.44);
+  --glass-bg-hover: rgba(16, 20, 32, 0.065);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-border-strong: rgba(16, 20, 32, 0.22);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 0 rgba(16, 20, 32, 0.06);
+  --glass-shadow: 0 22px 50px rgba(15, 23, 42, 0.14), 0 6px 16px rgba(15, 23, 42, 0.08);
   --accent-glow: rgba(5, 150, 105, 0.24);
-  --hairline: rgba(16, 18, 28, 0.09);
-  --cta-bg: #09090b;
+  --hairline: rgba(16, 20, 32, 0.095);
+  --cta-bg: #090b10;
   --cta-fg: #ffffff;
-  --cta-hover: #27272a;
+  --cta-hover: #222631;
   --accent-live: #059669;
   --accent-live-soft: rgba(5, 150, 105, 0.14);
   --accent-live-border: rgba(5, 150, 105, 0.34);
   --accent-campus: #2563eb;
   --accent-warn: #d97706;
   --accent-danger: #dc2626;
-  --input-bg: rgba(255, 255, 255, 0.46);
-  --focus-ring: rgba(0, 0, 0, 0.35);
+  --input-bg: rgba(255, 255, 255, 0.52);
+  --focus-ring: rgba(15, 23, 42, 0.32);
   color-scheme: light;
 }
 
@@ -100,13 +102,14 @@ html.light {
   font-variant-numeric: tabular-nums;
 }
 
-/* Deep frosted liquid glass: dual-pass 16px + 16px cascading blur eliminates Chromium >18px Skia kernel dropoff, completely melting map text into luminous frost */
+/* Deep frosted liquid glass: dual-pass cascading blur melts underlying aurora/map details into luminous frost */
 @layer components {
   .liquid-glass {
     position: relative;
     color: var(--text-primary);
-    background-color: rgba(12, 16, 24, 0.08);
-    backdrop-filter: blur(16px) saturate(170%);
+    background-color: rgba(12, 16, 26, 0.14);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-specular), var(--glass-shadow);
     transition: background-color 260ms ease, border-color 240ms ease, box-shadow 280ms ease, color 200ms ease, backdrop-filter 280ms ease;
@@ -121,29 +124,32 @@ html.light {
     pointer-events: none;
     background-color: var(--glass-bg);
     background-image: linear-gradient(
-      155deg,
-      rgba(255, 255, 255, 0.095) 0%,
-      rgba(255, 255, 255, 0.015) 48%,
-      rgba(255, 255, 255, 0.05) 100%
+      150deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.02) 48%,
+      rgba(255, 255, 255, 0.06) 100%
     );
-    backdrop-filter: blur(16px) saturate(195%) brightness(1.05);
+    backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
+    -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
     transition: background-color 260ms ease;
   }
 
   html.light .liquid-glass {
-    background-color: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(16px) saturate(185%);
+    background-color: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(22px) saturate(195%);
+    -webkit-backdrop-filter: blur(22px) saturate(195%);
   }
 
   html.light .liquid-glass::before {
     background-color: var(--glass-bg);
     background-image: linear-gradient(
-      155deg,
-      rgba(255, 255, 255, 0.26) 0%,
-      rgba(255, 255, 255, 0.05) 54%,
-      rgba(255, 255, 255, 0.16) 100%
+      150deg,
+      rgba(255, 255, 255, 0.48) 0%,
+      rgba(255, 255, 255, 0.16) 54%,
+      rgba(255, 255, 255, 0.30) 100%
     );
-    backdrop-filter: blur(16px) saturate(210%) brightness(1.01);
+    backdrop-filter: blur(18px) saturate(210%) brightness(1.02);
+    -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.02);
   }
 
   .liquid-glass.liquid-glass-elevated::before,
@@ -151,11 +157,27 @@ html.light {
     background-color: var(--glass-bg-elevated);
   }
 
+  /* Frosted nested component box inside cards/modals */
+  .glass-subcard {
+    background: var(--glass-sub-bg);
+    backdrop-filter: blur(16px) saturate(175%);
+    -webkit-backdrop-filter: blur(16px) saturate(175%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: background-color 200ms ease, border-color 200ms ease, box-shadow 220ms ease;
+  }
+
+  html.light .glass-subcard {
+    border-color: rgba(16, 20, 32, 0.10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 14px rgba(15, 23, 42, 0.05);
+  }
+
   .liquid-pill {
     position: relative;
     color: var(--text-primary);
-    background: rgba(16, 20, 30, 0.08);
-    backdrop-filter: blur(16px) saturate(170%);
+    background: rgba(16, 20, 30, 0.16);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-specular), 0 8px 22px rgba(0, 0, 0, 0.24);
     transition: transform 240ms cubic-bezier(0.22, 1.25, 0.36, 1), background-color 180ms ease, border-color 180ms ease, box-shadow 220ms ease;
@@ -170,17 +192,35 @@ html.light {
     pointer-events: none;
     background: var(--glass-bg-elevated);
     backdrop-filter: blur(16px) saturate(190%);
+    -webkit-backdrop-filter: blur(16px) saturate(190%);
   }
 
   html.light .liquid-pill {
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(16px) saturate(185%);
-    box-shadow: var(--glass-specular), 0 8px 22px rgba(16, 18, 28, 0.12);
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(18px) saturate(195%);
+    -webkit-backdrop-filter: blur(18px) saturate(195%);
+    box-shadow: var(--glass-specular), 0 8px 20px rgba(16, 18, 28, 0.10);
   }
 
   html.light .liquid-pill::before {
     backdrop-filter: blur(16px) saturate(205%);
+    -webkit-backdrop-filter: blur(16px) saturate(205%);
   }
+}
+
+/* Subtle architectural grid behind Admin Dashboard so frosted glass cards visibly refract depth */
+.st-admin-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+html.light .st-admin-grid {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 46px 46px;
 }
 
 /* Progressive top edge frost strip behind floating HUD controls */
@@ -239,9 +279,11 @@ html.light .st-top-frost {
 
 .glass-input {
   background: var(--input-bg);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
   border: 1px solid var(--glass-border);
   color: var(--text-primary);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
@@ -251,16 +293,16 @@ html.light .st-top-frost {
 
 .glass-input:hover:not(:focus):not(.is-error) {
   border-color: var(--glass-border-strong);
-  background: rgba(255, 255, 255, 0.075);
+  background: rgba(255, 255, 255, 0.10);
 }
 
 html.light .glass-input:hover:not(:focus):not(.is-error) {
-  background: rgba(0, 0, 0, 0.055);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 .glass-input:focus {
   outline: none;
-  background: rgba(255, 255, 255, 0.085);
+  background: rgba(255, 255, 255, 0.11);
   border-color: var(--accent-live-border);
   box-shadow: 0 0 0 3px var(--accent-live-soft), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   Eye,
@@ -26,7 +25,6 @@ interface AdminLoginViewProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onAuthenticated: (session: AdminSession) => void;
-  onBackToRider: () => void;
 }
 
 const TRACE_PATH =
@@ -54,7 +52,6 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
   theme,
   onToggleTheme,
   onAuthenticated,
-  onBackToRider,
 }) => {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const leafletMapRef = useRef<L.Map | null>(null);
@@ -394,18 +391,6 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
     triggerEnter(result.session);
   };
 
-  const handleDemoAdmin = () => {
-    impulseJiggle(0, 4.5, 0.7, 0.02);
-    triggerEnter({
-      identifier: 'transport@sistec.ac.in',
-      displayName: 'Transport Control',
-      role: 'Transport Control',
-      isDemo: true,
-      token: `st_admin_demo_${Date.now()}`,
-      signedInAt: new Date().toISOString(),
-    });
-  };
-
   const rise = (delay: number): React.CSSProperties => ({ animationDelay: `${delay}ms` });
   const glintX = `${(50 + pointer.x * 38).toFixed(1)}%`;
   const glintY = `${(26 + pointer.y * 34).toFixed(1)}%`;
@@ -448,19 +433,6 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
           transform: `translate(-50%, -50%) translate3d(${pointer.x * 38}px, ${pointer.y * 30}px, 0)`,
         }}
       />
-
-      {/* Top-left: Back to Rider App */}
-      <button
-        type="button"
-        onClick={onBackToRider}
-        className={`liquid-glass st-press fixed left-3.5 top-3.5 z-20 flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all duration-300 hover:scale-[1.03] sm:left-6 sm:top-6 ${
-          entering ? 'pointer-events-none scale-90 opacity-0' : ''
-        }`}
-        style={{ color: 'var(--text-primary)' }}
-      >
-        <ArrowLeft size={14} />
-        <span>Rider App</span>
-      </button>
 
       {/* Top-right: Theme switch */}
       <button
@@ -641,7 +613,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                     id="admin-identifier"
                     type="text"
                     autoComplete="username"
-                    placeholder="transport@sistec.ac.in"
+                    placeholder="admin@sistec.ac.in"
                     value={identifier}
                     onFocus={() => {
                       setFocusedField('id');
@@ -827,25 +799,11 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
               </button>
             </form>
 
-            <button
-              type="button"
-              onClick={handleDemoAdmin}
-              className="st-rise st-press mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-medium transition-colors hover:bg-[var(--glass-bg-hover)]"
-              style={{
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--glass-border)',
-                ...rise(420),
-              }}
-            >
-              <ShieldCheck size={15} style={{ color: 'var(--accent-live)' }} />
-              <span>Open Transport Control Demo</span>
-            </button>
-
             <p
               className="st-rise mt-4 text-center text-[11px]"
-              style={{ color: 'var(--text-muted)', ...rise(470) }}
+              style={{ color: 'var(--text-muted)', ...rise(420) }}
             >
-              Sagar Group of Institutions · Fleet Operations Portal
+              Sagar Group of Institutions · Admin Control Portal
             </p>
           </div>
         </main>

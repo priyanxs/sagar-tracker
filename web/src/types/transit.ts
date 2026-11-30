@@ -93,7 +93,6 @@ export interface AdminSession {
   identifier: string;
   displayName: string;
   role: 'Fleet Admin' | 'Transport Control';
-  isDemo: boolean;
   token: string;
   signedInAt: string;
 }

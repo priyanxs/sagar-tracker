@@ -2,18 +2,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
-  ArrowUpRight,
   Bus,
   Check,
   Copy,
   Download,
   Edit3,
+  FileSpreadsheet,
   Globe,
   Info,
   Layers,
   LogOut,
   MapPin,
   Megaphone,
+  Minus,
   Moon,
   Navigation,
   Phone,
@@ -25,13 +26,16 @@ import {
   ShieldCheck,
   Sun,
   Trash2,
+  Upload,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { AdminExcelImportModal } from './AdminExcelImportModal';
 import { AdminRouteModal } from './AdminRouteModal';
 import { MpBusMap } from './MpBusMap';
 import { CAMPUS, fetchRouteGeometry } from '../data/sagarService';
+import { exportRoutesToExcel } from '../utils/excelRoutes';
 import type {
   AdminSection,
   AdminSession,
@@ -62,11 +66,11 @@ interface AdminDashboardProps {
   onChangeMapLayer: (layer: MapLayerMode) => void;
   onRefreshTelemetry: () => void;
   onSaveRoute: (route: BusRoute, isNew: boolean) => void;
-  onDeleteRoute: (routeId: string) => void;
+  onDeleteRoutes: (routeIds: string[]) => void;
+  onImportRoutes: (routes: BusRoute[], mode: 'MERGE' | 'REPLACE') => void;
   onSaveAdvisories: (next: TransitAdvisory[]) => void;
   onSaveHelpdesk: (next: HelpdeskContact[]) => void;
   onResetOverrides: () => void;
-  onOpenRiderApp: () => void;
   onSignOut: () => void;
   onShowToast: (message: string, tone?: 'live' | 'info') => void;
 }
@@ -98,11 +102,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onChangeMapLayer,
   onRefreshTelemetry,
   onSaveRoute,
-  onDeleteRoute,
+  onDeleteRoutes,
+  onImportRoutes,
   onSaveAdvisories,
   onSaveHelpdesk,
   onResetOverrides,
-  onOpenRiderApp,
   onSignOut,
   onShowToast,
 }) => {
@@ -126,11 +130,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     seq: number;
   } | null>(null);
 
-  // Modals / inline editors
+  // Modals / inline editors / bulk tick-mark selection
   const [editingRoute, setEditingRoute] = useState<BusRoute | null | undefined>(undefined);
+  const [showExcelImport, setShowExcelImport] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [confirmDeleteRouteId, setConfirmDeleteRouteId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const lastTickIdxRef = useRef<number | null>(null);
 
   // Advisory composer state
   const [advTitle, setAdvTitle] = useState('');
@@ -164,8 +172,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         return;
       }
       if (e.key === 'Escape') {
-        if (editingRoute !== undefined) {
+        if (showExcelImport) {
+          setShowExcelImport(false);
+        } else if (editingRoute !== undefined) {
           setEditingRoute(undefined);
+        } else if (selectedIds.size > 0) {
+          setSelectedIds(new Set());
+          setConfirmBulkDelete(false);
         } else if (query) {
           setQuery('');
         } else {
@@ -179,7 +192,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editingRoute, query, onToggleTheme]);
+  }, [showExcelImport, editingRoute, selectedIds.size, query, onToggleTheme]);
+
+  // Keep selectedIds pruned when routes change
+  useEffect(() => {
+    const valid = new Set(routes.map((r) => r.id));
+    setSelectedIds((prev) => {
+      let changed = false;
+      const next = new Set<string>();
+      for (const id of prev) {
+        if (valid.has(id)) next.add(id);
+        else changed = true;
+      }
+      return changed ? next : prev;
+    });
+    if (selectedRouteId && !valid.has(selectedRouteId)) {
+      setSelectedRouteId(routes[0]?.id ?? null);
+    }
+  }, [routes, selectedRouteId]);
 
   // Fetch road geometry when inspecting a route on Overview map
   useEffect(() => {
@@ -240,6 +270,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       );
     });
   }, [routes, fleetFilter, qLower]);
+
+  const allFilteredSelected =
+    filteredRoutes.length > 0 && filteredRoutes.every((r) => selectedIds.has(r.id));
+
+  const someFilteredSelected =
+    filteredRoutes.some((r) => selectedIds.has(r.id)) && !allFilteredSelected;
+
+  const toggleSelectRoute = useCallback(
+    (routeId: string, idx: number, shiftKey: boolean) => {
+      setConfirmBulkDelete(false);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (shiftKey && lastTickIdxRef.current !== null) {
+          const start = Math.min(lastTickIdxRef.current, idx);
+          const end = Math.max(lastTickIdxRef.current, idx);
+          const shouldSelect = !prev.has(routeId);
+          for (let i = start; i <= end; i++) {
+            const target = filteredRoutes[i];
+            if (!target) continue;
+            if (shouldSelect) next.add(target.id);
+            else next.delete(target.id);
+          }
+        } else {
+          if (next.has(routeId)) next.delete(routeId);
+          else next.add(routeId);
+        }
+        return next;
+      });
+      lastTickIdxRef.current = idx;
+    },
+    [filteredRoutes]
+  );
+
+  const toggleSelectAllFiltered = useCallback(() => {
+    setConfirmBulkDelete(false);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) {
+        for (const r of filteredRoutes) next.delete(r.id);
+      } else {
+        for (const r of filteredRoutes) next.add(r.id);
+      }
+      return next;
+    });
+  }, [allFilteredSelected, filteredRoutes]);
 
   const filteredTelemetry = useMemo(() => {
     return routes.filter((r) => {
@@ -396,7 +471,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ...advisories,
       ];
       onSaveAdvisories(next);
-      onShowToast('Advisory published to Rider Helpdesk', 'live');
+      onShowToast('Advisory published', 'live');
     }
     setAdvTitle('');
     setAdvDetail('');
@@ -439,26 +514,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden">
-      {/* Subtle atmospheric backdrop matching Sagar Tracker theme */}
+      {/* Rich atmospheric backdrop behind frosted glass surfaces */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 overflow-hidden"
       >
+        <div className="st-admin-grid absolute inset-0 opacity-90" />
         <div
-          className="absolute -left-24 -top-24 h-[440px] w-[440px] rounded-full opacity-60"
+          className="absolute -left-24 -top-24 h-[520px] w-[520px] rounded-full opacity-75"
           style={{
-            background: 'radial-gradient(circle, var(--accent-glow) 0%, transparent 70%)',
-            filter: 'blur(56px)',
+            background: 'radial-gradient(circle, var(--accent-glow) 0%, transparent 68%)',
+            filter: 'blur(68px)',
           }}
         />
         <div
-          className="absolute -bottom-24 -right-24 h-[460px] w-[460px] rounded-full opacity-45"
+          className="absolute left-1/3 top-1/4 h-[420px] w-[420px] rounded-full opacity-45"
           style={{
             background:
               theme === 'dark'
-                ? 'radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, transparent 70%)'
-                : 'radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, transparent 70%)',
-            filter: 'blur(56px)',
+                ? 'radial-gradient(circle, rgba(20, 184, 166, 0.22) 0%, transparent 70%)'
+                : 'radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 70%)',
+            filter: 'blur(72px)',
+          }}
+        />
+        <div
+          className="absolute -bottom-28 -right-20 h-[540px] w-[540px] rounded-full opacity-65"
+          style={{
+            background:
+              theme === 'dark'
+                ? 'radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, transparent 68%)'
+                : 'radial-gradient(circle, rgba(37, 99, 235, 0.20) 0%, transparent 68%)',
+            filter: 'blur(72px)',
           }}
         />
       </div>
@@ -552,16 +638,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Right actions */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={onOpenRiderApp}
-            className="liquid-glass liquid-glass-elevated st-press flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold sm:h-11 sm:px-3.5"
-            title="Open public rider map view"
-          >
-            <Bus size={14} style={{ color: 'var(--accent-live)' }} />
-            <span className="hidden sm:inline">Rider Map</span>
-            <ArrowUpRight size={13} style={{ color: 'var(--text-muted)' }} />
-          </button>
 
           <button
             type="button"
@@ -699,6 +775,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             >
               <Plus size={14} />
               <span>Add Bus Route</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowExcelImport(true)}
+              className="liquid-pill st-press flex w-full items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-semibold"
+            >
+              <FileSpreadsheet size={14} style={{ color: 'var(--accent-live)' }} />
+              <span>Import Excel</span>
             </button>
           </div>
 
@@ -1021,13 +1106,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                       </div>
 
-                      <div
-                        className="space-y-2 rounded-2xl p-3 text-xs"
-                        style={{
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--glass-border)',
-                        }}
-                      >
+                      <div className="glass-subcard space-y-2 rounded-2xl p-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span style={{ color: 'var(--text-muted)' }}>Driver</span>
                           <span className="font-semibold">{selectedRoute.driver.name}</span>
@@ -1052,12 +1131,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       {selectedRoute.telemetry?.location && (
                         <div
-                          className="flex items-start gap-2 rounded-2xl p-3 text-xs leading-relaxed"
-                          style={{
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--glass-border)',
-                            color: 'var(--text-secondary)',
-                          }}
+                          className="glass-subcard flex items-start gap-2 rounded-2xl p-3 text-xs leading-relaxed"
+                          style={{ color: 'var(--text-secondary)' }}
                         >
                           <MapPin size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-live)' }} />
                           <span className="line-clamp-3">{selectedRoute.telemetry.location}</span>
@@ -1111,11 +1186,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {advisories.slice(0, 3).map((adv) => (
                       <div
                         key={adv.id}
-                        className="flex items-start justify-between gap-3 rounded-2xl p-3"
-                        style={{
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--glass-border)',
-                        }}
+                        className="glass-subcard flex items-start justify-between gap-3 rounded-2xl p-3"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 text-xs font-semibold">
@@ -1140,13 +1211,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <div className="liquid-glass liquid-glass-elevated flex flex-col justify-between rounded-[24px] p-4">
                   <div>
-                    <div className="text-xs font-semibold">Quick Operations &amp; Exports</div>
+                    <div className="text-xs font-semibold">Quick Operations &amp; Excel Tools</div>
                     <p className="mt-1 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                      Edits made in Fleet, Drivers, or Advisories sync immediately with the live Rider App on this browser.
+                      Bulk-import routes from Excel spreadsheets, publish fleet advisories, or export live campus reports.
                     </p>
                   </div>
 
                   <div className="mt-4 grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowExcelImport(true)}
+                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
+                    >
+                      <FileSpreadsheet size={14} style={{ color: 'var(--accent-live)' }} />
+                      <span>Import Excel (.xlsx)</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setEditingRoute(null)}
@@ -1157,19 +1236,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSection('ADVISORIES')}
-                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
-                    >
-                      <Megaphone size={14} style={{ color: 'var(--accent-warn)' }} />
-                      <span>Post Advisory</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportRoutesJson}
+                      onClick={() => {
+                        exportRoutesToExcel(rawRoutes);
+                        onShowToast(`Exported ${rawRoutes.length} routes to Excel (.xlsx)`, 'live');
+                      }}
                       className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
                     >
                       <Download size={14} />
-                      <span>Export Routes JSON</span>
+                      <span>Export Excel (.xlsx)</span>
                     </button>
                     <button
                       type="button"
@@ -1195,17 +1269,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </h2>
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                     Showing {filteredRoutes.length} of {routes.length} SISTec routes
+                    {selectedIds.size > 0 ? ` · ${selectedIds.size} selected` : ''}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleExportRoutesJson}
+                    onClick={() => setShowExcelImport(true)}
+                    className="liquid-pill st-press flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <Upload size={13} style={{ color: 'var(--accent-live)' }} />
+                    <span>Import Excel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportRoutesToExcel(rawRoutes);
+                      onShowToast(`Exported ${rawRoutes.length} routes to Excel (.xlsx)`, 'live');
+                    }}
                     className="liquid-pill st-press flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold"
                   >
                     <Download size={13} />
-                    <span>Export JSON</span>
+                    <span>Export Excel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportRoutesJson}
+                    className="liquid-pill st-press hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold sm:flex"
+                  >
+                    <Download size={13} />
+                    <span>JSON</span>
                   </button>
                   <button
                     type="button"
@@ -1248,29 +1342,161 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 })}
               </div>
 
-              {/* Routes List */}
+              {/* Bulk Selection Toolbar */}
+              {selectedIds.size > 0 && (
+                <div
+                  className="liquid-glass liquid-glass-elevated st-pop-in flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-4 py-3"
+                  style={{
+                    borderColor: 'var(--accent-live-border)',
+                  }}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="font-mono-num flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold"
+                      style={{
+                        background: 'var(--accent-live-soft)',
+                        color: 'var(--accent-live)',
+                      }}
+                    >
+                      {selectedIds.size} route{selectedIds.size === 1 ? '' : 's'} ticked
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedIds(new Set());
+                        setConfirmBulkDelete(false);
+                      }}
+                      className="text-xs font-semibold underline-offset-4 hover:underline"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      Clear selection
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {confirmBulkDelete ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteRoutes(Array.from(selectedIds));
+                            setSelectedIds(new Set());
+                            setConfirmBulkDelete(false);
+                          }}
+                          className="st-press flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white"
+                          style={{ background: 'var(--accent-danger)' }}
+                        >
+                          <Trash2 size={13} />
+                          <span>Confirm Delete ({selectedIds.size})</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmBulkDelete(false)}
+                          className="liquid-pill st-press rounded-full px-3 py-1.5 text-xs font-semibold"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmBulkDelete(true)}
+                        className="st-press flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white"
+                        style={{ background: 'var(--accent-danger)' }}
+                      >
+                        <Trash2 size={13} />
+                        <span>Delete Selected ({selectedIds.size})</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Routes List with Tick-Mark Multi-Select */}
               <div className="liquid-glass liquid-glass-elevated divide-y overflow-hidden rounded-[24px]" style={{ borderColor: 'var(--hairline)' }}>
+                {filteredRoutes.length > 0 && (
+                  <div
+                    className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                    style={{
+                      background: 'var(--glass-sub-bg)',
+                      borderColor: 'var(--hairline)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={allFilteredSelected ? true : someFilteredSelected ? 'mixed' : false}
+                      onClick={toggleSelectAllFiltered}
+                      className="flex items-center gap-2.5 font-semibold transition-colors"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <span
+                        className="flex h-5 w-5 items-center justify-center rounded-md border transition-all duration-150"
+                        style={{
+                          background:
+                            allFilteredSelected || someFilteredSelected
+                              ? 'var(--accent-live)'
+                              : 'var(--input-bg)',
+                          borderColor:
+                            allFilteredSelected || someFilteredSelected
+                              ? 'var(--accent-live)'
+                              : 'var(--glass-border-strong)',
+                          color: '#fff',
+                        }}
+                      >
+                        {allFilteredSelected ? (
+                          <Check size={12} strokeWidth={3} className="st-check-pop" />
+                        ) : someFilteredSelected ? (
+                          <Minus size={12} strokeWidth={3} />
+                        ) : null}
+                      </span>
+                      <span>
+                        {allFilteredSelected
+                          ? `Deselect all filtered (${filteredRoutes.length})`
+                          : `Select all filtered (${filteredRoutes.length})`}
+                      </span>
+                    </button>
+                    <span className="hidden text-[11px] sm:inline" style={{ color: 'var(--text-muted)' }}>
+                      Tip: Hold Shift + click ticks to select a range
+                    </span>
+                  </div>
+                )}
+
                 {filteredRoutes.length === 0 ? (
                   <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
                     No routes match the current filter or search query.
                   </div>
                 ) : (
-                  filteredRoutes.map((route) => {
+                  filteredRoutes.map((route, idx) => {
                     const isDeleting = confirmDeleteRouteId === route.id;
+                    const isTicked = selectedIds.has(route.id);
                     return (
                       <div
                         key={route.id}
                         className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--glass-bg-hover)] sm:flex-row sm:items-center"
-                        style={{ borderColor: 'var(--hairline)' }}
+                        style={{
+                          borderColor: 'var(--hairline)',
+                          background: isTicked ? 'var(--accent-live-soft)' : undefined,
+                        }}
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <span
-                            className="font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold"
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isTicked}
+                            aria-label={`Select ${route.route_no}`}
+                            onClick={(e) => toggleSelectRoute(route.id, idx, e.shiftKey)}
+                            className="st-press flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all duration-150"
                             style={{
-                              background: 'var(--input-bg)',
-                              border: '1px solid var(--glass-border)',
+                              background: isTicked ? 'var(--accent-live)' : 'var(--input-bg)',
+                              borderColor: isTicked ? 'var(--accent-live)' : 'var(--glass-border-strong)',
+                              color: '#fff',
                             }}
                           >
+                            {isTicked && <Check size={12} strokeWidth={3} className="st-check-pop" />}
+                          </button>
+
+                          <span className="glass-subcard font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold">
                             R{route.shortNo}
                           </span>
 
@@ -1329,7 +1555,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  onDeleteRoute(route.id);
+                                  onDeleteRoutes([route.id]);
                                   setConfirmDeleteRouteId(null);
                                 }}
                                 className="rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white"
@@ -1482,12 +1708,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       {tel?.location && (
                         <div
-                          className="rounded-xl px-3 py-2 text-[11.5px] leading-relaxed"
-                          style={{
-                            background: 'var(--input-bg)',
-                            border: '1px solid var(--glass-border)',
-                            color: 'var(--text-secondary)',
-                          }}
+                          className="glass-subcard rounded-xl px-3 py-2 text-[11.5px] leading-relaxed"
+                          style={{ color: 'var(--text-secondary)' }}
                         >
                           {tel.location}
                         </div>
@@ -1546,13 +1768,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold">{r.driver.name}</span>
-                            <span
-                              className="font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                              style={{
-                                background: 'var(--input-bg)',
-                                border: '1px solid var(--glass-border)',
-                              }}
-                            >
+                            <span className="glass-subcard font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-bold">
                               R{r.shortNo}
                             </span>
                           </div>
@@ -1599,18 +1815,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     Transport Supervision Contacts
                   </h3>
                   <p className="mt-0.5 text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                    Displayed inside the Rider App Helpdesk tab
+                    Emergency &amp; route supervision desk directory
                   </p>
 
                   <div className="mt-3 space-y-2.5">
                     {helpdeskContacts.map((c, idx) => (
                       <div
                         key={`${c.phone}-${idx}`}
-                        className="rounded-2xl p-3"
-                        style={{
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--glass-border)',
-                        }}
+                        className="glass-subcard rounded-2xl p-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -1737,7 +1949,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {editingAdvId ? 'Edit Advisory' : 'Broadcast Advisory'}
                     </h2>
                     <p className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                      Publishes straight to the Rider Helpdesk panel
+                      Create and manage campus transit alerts &amp; route diversions
                     </p>
                   </div>
                   {editingAdvId && (
@@ -1836,25 +2048,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 {advisories.length === 0 ? (
                   <div
-                    className="rounded-2xl p-8 text-center text-xs"
-                    style={{
-                      background: 'var(--input-bg)',
-                      border: '1px solid var(--glass-border)',
-                      color: 'var(--text-muted)',
-                    }}
+                    className="glass-subcard rounded-2xl p-8 text-center text-xs"
+                    style={{ color: 'var(--text-muted)' }}
                   >
-                    No active advisories. Use the composer to notify students &amp; staff.
+                    No active advisories. Use the composer to log campus transit alerts.
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {advisories.map((adv) => (
                       <div
                         key={adv.id}
-                        className="rounded-2xl p-4"
-                        style={{
-                          background: 'var(--input-bg)',
-                          border: '1px solid var(--glass-border)',
-                        }}
+                        className="glass-subcard rounded-2xl p-4"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -1934,6 +2138,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           onSave={(saved, isNew) => {
             onSaveRoute(saved, isNew);
             setEditingRoute(undefined);
+          }}
+        />
+      )}
+
+      {/* Excel Route Importer Modal */}
+      {showExcelImport && (
+        <AdminExcelImportModal
+          existingRoutes={rawRoutes}
+          onClose={() => setShowExcelImport(false)}
+          onImport={(imported, mode) => {
+            onImportRoutes(imported, mode);
+            setShowExcelImport(false);
           }}
         />
       )}
