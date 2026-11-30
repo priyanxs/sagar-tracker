@@ -30,15 +30,12 @@ interface MpBusMapProps {
   userPosition: { lat: number; lng: number } | null;
   introZoom?: boolean;
   hudPadding?: boolean;
-  fitPadding?: { topLeft: [number, number]; bottomRight: [number, number] };
-  fitRouteSeq?: number;
-  showEndpointPills?: boolean;
   onSelectRoute: (routeId: string) => void;
   onSelectStop: (stop: BusStop) => void;
   onZoomChange?: (zoom: number) => void;
 }
 
-// Light mode uses clean minimal roadmap tiles (styled in index.css);
+// Light mode uses clean Uber-style muted roadmap tiles (styled in index.css);
 // Dark & Satellite use keyless Leaflet tile endpoints styled in index.css.
 const BASEMAPS: Record<MapLayerMode, { url: string; subdomains: string[] }> = {
   LIGHT: {
@@ -69,9 +66,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   userPosition,
   introZoom = false,
   hudPadding = true,
-  fitPadding,
-  fitRouteSeq = 0,
-  showEndpointPills = false,
   onSelectRoute,
   onSelectStop,
   onZoomChange,
@@ -92,8 +86,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   const introZoomRef = useRef(introZoom);
   const hudPaddingRef = useRef(hudPadding);
   hudPaddingRef.current = hudPadding;
-  const fitPaddingRef = useRef(fitPadding);
-  fitPaddingRef.current = fitPadding;
   const fittedRouteKeyRef = useRef<string | null>(null);
   const animatedRouteIdRef = useRef<string | null>(null);
   const lastFocusAtRef = useRef<number>(0);
@@ -129,7 +121,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       requestAnimationFrame(() => {
         if (mapRef.current !== map) return;
         map.flyTo([23.285, 77.38], 12, {
-          duration: 0.45,
+          duration: 0.5,
           easeLinearity: 0.25,
         });
       });
@@ -145,10 +137,10 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     try {
       L.geoJSON(mpBoundaryRaw as GeoJSON.GeoJsonObject, {
         style: {
-          color: '#64748b',
-          weight: 1.25,
-          opacity: 0.28,
-          dashArray: '5 5',
+          color: '#06c167',
+          weight: 1.5,
+          opacity: 0.34,
+          dashArray: '6 6',
           fill: false,
           fillOpacity: 0,
         },
@@ -156,10 +148,10 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       }).addTo(mpLayer);
     } catch {
       L.polygon(MP_FALLBACK_POLYGON, {
-        color: '#64748b',
-        weight: 1.25,
-        opacity: 0.28,
-        dashArray: '5 5',
+        color: '#06c167',
+        weight: 1.5,
+        opacity: 0.32,
+        dashArray: '6 6',
         fill: false,
         fillOpacity: 0,
         interactive: false,
@@ -169,11 +161,11 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     // SISTec GN Campus perimeter & beacon
     L.circle([CAMPUS.lat, CAMPUS.lng], {
       radius: 260,
-      color: '#2563eb',
+      color: '#3b82f6',
       weight: 1.5,
-      opacity: 0.45,
+      opacity: 0.5,
       fillColor: '#3b82f6',
-      fillOpacity: 0.09,
+      fillOpacity: 0.1,
       interactive: false,
     }).addTo(mpLayer);
 
@@ -188,7 +180,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     }).addTo(mpLayer);
 
     campusMarker.on('click', () => {
-      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.5 });
+      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.65 });
     });
 
     // Notify zoom changes without highlighting MP districts/cities over the basemap
@@ -200,7 +192,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     map.on('zoomend', syncZoomState);
     syncZoomState();
 
-    // Keep Leaflet viewport aligned when embedded panels/mobile viewports resize
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(() => {
@@ -228,7 +219,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     };
   }, []);
 
-  // Switch basemap (Light = minimal roadmap / Dark / Satellite)
+  // Switch basemap (Light = Uber muted roadmap / Dark / Satellite)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -268,47 +259,44 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     };
   }, [mapLayer]);
 
-  // Re-style map overlays on theme change
+  // Re-style MP city hub pills on theme change
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     map.fire('zoomend');
   }, [theme]);
 
-  const getBoundsPadding = (): { topLeft: [number, number]; bottomRight: [number, number] } => {
-    const isDesktop = window.innerWidth >= 768;
-    if (isDesktop && fitPaddingRef.current) {
-      return fitPaddingRef.current;
-    }
-    if (hudPaddingRef.current) {
-      return isDesktop
-        ? { topLeft: [425, 88], bottomRight: [64, 42] }
-        : { topLeft: [24, 76], bottomRight: [24, 240] };
-    }
-    return { topLeft: [28, 44], bottomRight: [28, 36] };
-  };
-
   // Handle MP / Bhopal / Campus region focus switches
   useEffect(() => {
     const map = mapRef.current;
     if (!map || regionSignal.seq === 0) return;
 
-    const { topLeft, bottomRight } = getBoundsPadding();
+    const isDesktop = window.innerWidth >= 768;
+    const padTopLeft: [number, number] = hudPaddingRef.current
+      ? isDesktop
+        ? [425, 86]
+        : [24, 76]
+      : [24, 48];
+    const padBottomRight: [number, number] = hudPaddingRef.current
+      ? isDesktop
+        ? [54, 36]
+        : [24, 240]
+      : [24, 24];
 
     if (regionSignal.mode === 'MP') {
       map.flyToBounds(MP_BOUNDS, {
-        paddingTopLeft: topLeft,
-        paddingBottomRight: bottomRight,
-        duration: 0.55,
+        paddingTopLeft: padTopLeft,
+        paddingBottomRight: padBottomRight,
+        duration: 0.75,
       });
     } else if (regionSignal.mode === 'BHOPAL') {
       map.flyToBounds(BHOPAL_BOUNDS, {
-        paddingTopLeft: topLeft,
-        paddingBottomRight: bottomRight,
-        duration: 0.5,
+        paddingTopLeft: padTopLeft,
+        paddingBottomRight: padBottomRight,
+        duration: 0.7,
       });
     } else {
-      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.5 });
+      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.65 });
     }
   }, [regionSignal]);
 
@@ -326,14 +314,14 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     if (!map || !focusCoordSignal) return;
     lastFocusAtRef.current = performance.now();
     map.flyTo([focusCoordSignal.lat, focusCoordSignal.lng], focusCoordSignal.zoom, {
-      duration: 0.58,
+      duration: 0.68,
     });
   }, [focusCoordSignal]);
 
   const selectedRouteRef = useRef(selectedRoute);
   selectedRouteRef.current = selectedRoute;
 
-  // Render selected route polyline, endpoint pills & stops
+  // Render selected route polyline & stops
   useEffect(() => {
     const map = mapRef.current;
     const layer = routeLayerRef.current;
@@ -353,26 +341,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     );
     const polyPoints = hasRoadGeometry ? routeGeometry!.polyline : stopPoints;
 
-    // Draw clean crisp blue route path (solid casing + vibrant primary line)
-    if (polyPoints.length > 1) {
-      L.polyline(polyPoints, {
-        color: theme === 'dark' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.92)',
-        weight: 7,
-        lineCap: 'round',
-        lineJoin: 'round',
-        interactive: false,
-      }).addTo(layer);
-
-      L.polyline(polyPoints, {
-        color: theme === 'dark' ? '#3b82f6' : '#2563eb',
-        weight: 4,
-        opacity: 0.94,
-        lineCap: 'round',
-        lineJoin: 'round',
-        interactive: false,
-      }).addTo(layer);
-    }
-
     const animateNodes = animatedRouteIdRef.current !== activeRoute.id;
     animatedRouteIdRef.current = activeRoute.id;
 
@@ -386,10 +354,10 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       if (isLast && stop.name.toUpperCase().includes('SISTEC')) return;
 
       const nodeDelay = animateNodes
-        ? `animation-delay:${Math.min(index, 12) * 16}ms`
+        ? `animation-delay:${Math.min(index, 12) * 20}ms`
         : 'animation:none';
       const nodeMarker = L.marker([stop.lat, stop.lng], {
-        zIndexOffset: isSelected ? 820 : isStart ? 620 : 520,
+        zIndexOffset: isSelected ? 820 : 520,
         icon: L.divIcon({
           className: '',
           html: `<div class="st-stop-node ${isStart ? 'is-start' : ''} ${
@@ -416,22 +384,11 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       nodeMarker.on('click', () => {
         onSelectStopRef.current(stop);
       });
-
-      if (showEndpointPills && isStart) {
-        L.marker([stop.lat, stop.lng], {
-          interactive: false,
-          zIndexOffset: 650,
-          icon: L.divIcon({
-            className: '',
-            html: `<div class="st-route-pill ${theme === 'dark' ? 'is-dark' : ''}">Origin · ${safeStopName}</div>`,
-            iconSize: [0, 0],
-          }),
-        }).addTo(layer);
-      }
     });
 
-    // Fit map bounds when a new route is selected, its road geometry arrives, or Locate is pressed
-    const fitKey = `${activeRoute.id}:${hasRoadGeometry ? 'road' : 'stops'}:${fitRouteSeq}`;
+    // Fit map bounds when a new route is selected or its road geometry arrives,
+    // unless an explicit focus coordinate animation (Locate/Search stop) just fired.
+    const fitKey = `${activeRoute.id}:${hasRoadGeometry ? 'road' : 'stops'}`;
     if (fittedRouteKeyRef.current !== fitKey) {
       fittedRouteKeyRef.current = fitKey;
       if (performance.now() - lastFocusAtRef.current < 260) {
@@ -442,18 +399,26 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
         boundsCoords.push([activeRoute.telemetry.lat, activeRoute.telemetry.lng]);
       }
       if (boundsCoords.length > 1) {
-        const { topLeft, bottomRight } = getBoundsPadding();
+        const isDesktop = window.innerWidth >= 768;
         map.flyToBounds(boundsCoords, {
-          paddingTopLeft: topLeft,
-          paddingBottomRight: bottomRight,
+          paddingTopLeft: hudPaddingRef.current
+            ? isDesktop
+              ? [430, 96]
+              : [28, 76]
+            : [28, 48],
+          paddingBottomRight: hudPaddingRef.current
+            ? isDesktop
+              ? [72, 48]
+              : [28, 250]
+            : [28, 28],
           maxZoom: 14,
-          duration: 0.5,
+          duration: 0.68,
         });
       } else if (activeRoute.telemetry) {
-        map.flyTo([activeRoute.telemetry.lat, activeRoute.telemetry.lng], 14, { duration: 0.5 });
+        map.flyTo([activeRoute.telemetry.lat, activeRoute.telemetry.lng], 14, { duration: 0.68 });
       }
     }
-  }, [selectedRoute?.id, selectedRoute?.stops, selectedStop, routeGeometry, theme, showEndpointPills, fitRouteSeq]);
+  }, [selectedRoute?.id, selectedRoute?.stops, selectedStop, routeGeometry, theme]);
 
   // Diff & update live bus chips in place so 43 DOM markers aren't rebuilt on every telemetry tick
   useEffect(() => {

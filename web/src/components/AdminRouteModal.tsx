@@ -168,7 +168,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={isNew ? 'Add Bus Route' : `Edit ${draft.route_no}`}
-        className="liquid-glass liquid-glass-elevated st-pop-in flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl"
+        className="liquid-glass liquid-glass-elevated st-pop-in flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] sm:rounded-[28px]"
       >
         {/* Header */}
         <div
@@ -476,7 +476,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="st-press rounded-xl px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+              className="st-press rounded-full px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
               style={{
                 color: 'var(--text-secondary)',
                 border: '1px solid var(--glass-border)',
@@ -486,7 +486,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
             </button>
             <button
               type="submit"
-              className="uber-cta st-press flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs"
+              className="uber-cta st-press flex items-center gap-1.5 rounded-full px-5 py-2 text-xs"
             >
               <Save size={13} />
               <span>{isNew ? 'Create Route' : 'Save Changes'}</span>

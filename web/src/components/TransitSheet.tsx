@@ -17,11 +17,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Phone,
-  RotateCcw,
   Route as RouteIcon,
   Share2,
   Star,
 } from 'lucide-react';
+import { useDraggable } from '../hooks/useDraggable';
 import {
   ADVISORIES,
   CAMPUS,
@@ -108,13 +108,8 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const [isDraggingSheet, setIsDraggingSheet] = useState(false);
   const [dragAbovePeek, setDragAbovePeek] = useState(false);
   const [copiedVehicle, setCopiedVehicle] = useState(false);
-  const [desktopPos, setDesktopPos] = useState<{ x: number; y: number } | null>(null);
-  const [isDraggingDesktop, setIsDraggingDesktop] = useState(false);
   const dragHeightRef = useRef<number | null>(null);
   const dragRafRef = useRef<number | null>(null);
-  const desktopDragRafRef = useRef<number | null>(null);
-  const desktopDragPosRef = useRef<{ x: number; y: number } | null>(null);
-  const desktopDragCleanupRef = useRef<(() => void) | null>(null);
   const mobileDragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -149,6 +144,14 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   useEffect(() => {
     setCopiedVehicle(false);
   }, [selectedRoute?.id]);
+
+  // The routes panel can be parked anywhere over the map (desktop only)
+  const { panelRef, handleProps, panelStyle, isMoved, reset } = useDraggable('routes', isDesktop);
+
+  const attachSheetRef = (node: HTMLElement | null) => {
+    sheetDomRef.current = node;
+    panelRef(node);
+  };
 
   const filteredRoutes = useMemo(() => {
     let list = routes;
@@ -431,150 +434,6 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const onMobileHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) =>
     startMobileDrag(e, 8);
 
-  const clampDesktopPos = (x: number, y: number, width = 392) => {
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 760;
-    const maxX = Math.max(12, vw - width - 12);
-    const maxY = Math.max(12, vh - 300);
-    return {
-      x: Math.min(Math.max(12, Math.round(x)), maxX),
-      y: Math.min(Math.max(12, Math.round(y)), maxY),
-    };
-  };
-
-  useEffect(() => {
-    if (!isDesktop || !desktopPos) return;
-    const onResize = () => {
-      const width = sheetDomRef.current?.getBoundingClientRect().width ?? 392;
-      setDesktopPos((prev) => (prev ? clampDesktopPos(prev.x, prev.y, width) : prev));
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [isDesktop, desktopPos]);
-
-  useEffect(
-    () => () => {
-      desktopDragCleanupRef.current?.();
-      if (desktopDragRafRef.current !== null) {
-        cancelAnimationFrame(desktopDragRafRef.current);
-      }
-    },
-    []
-  );
-
-  const startDesktopDrag = (e: React.PointerEvent<HTMLElement>, threshold = 3) => {
-    if (!isDesktop || e.button !== 0) return;
-    const target = e.target as HTMLElement;
-    if (target.closest('button, a, input, textarea, select, [data-no-drag="true"]')) return;
-    const rect = sheetDomRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
-    desktopDragCleanupRef.current?.();
-
-    const drag = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: rect.left,
-      originY: rect.top,
-      width: rect.width,
-      currentX: rect.left,
-      currentY: rect.top,
-      active: true,
-      moved: false,
-    };
-
-    const paintDesktopDrag = (x: number, y: number) => {
-      desktopDragPosRef.current = { x, y };
-      if (desktopDragRafRef.current !== null) return;
-      desktopDragRafRef.current = requestAnimationFrame(() => {
-        desktopDragRafRef.current = null;
-        const el = sheetDomRef.current;
-        const pos = desktopDragPosRef.current;
-        if (el && pos) {
-          el.style.left = `${pos.x}px`;
-          el.style.top = `${pos.y}px`;
-          el.style.bottom = 'auto';
-          el.style.height = `min(660px, calc(100dvh - ${pos.y + 16}px))`;
-          el.style.maxHeight = `calc(100dvh - ${pos.y + 16}px)`;
-          el.style.transition = 'none';
-        }
-      });
-    };
-
-    const cleanup = () => {
-      window.removeEventListener('pointermove', onWinMove);
-      window.removeEventListener('pointerup', onWinEnd);
-      window.removeEventListener('pointercancel', onWinEnd);
-      window.removeEventListener('blur', onWinBlur);
-      if (desktopDragCleanupRef.current === cleanup) {
-        desktopDragCleanupRef.current = null;
-      }
-    };
-
-    const onWinMove = (ev: PointerEvent) => {
-      if (!drag.active || ev.pointerId !== drag.pointerId) return;
-      const dx = ev.clientX - drag.startX;
-      const dy = ev.clientY - drag.startY;
-      if (!drag.moved) {
-        if (Math.hypot(dx, dy) < threshold) return;
-        drag.moved = true;
-        suppressClickRef.current = true;
-        setIsDraggingDesktop(true);
-      }
-      const next = clampDesktopPos(drag.originX + dx, drag.originY + dy, drag.width);
-      drag.currentX = next.x;
-      drag.currentY = next.y;
-      paintDesktopDrag(next.x, next.y);
-    };
-
-    const finish = () => {
-      if (!drag.active) return;
-      drag.active = false;
-      cleanup();
-      if (desktopDragRafRef.current !== null) {
-        cancelAnimationFrame(desktopDragRafRef.current);
-        desktopDragRafRef.current = null;
-      }
-      desktopDragPosRef.current = null;
-      if (!drag.moved) return;
-      setIsDraggingDesktop(false);
-      setDesktopPos({ x: drag.currentX, y: drag.currentY });
-      window.setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 60);
-    };
-
-    const onWinEnd = (ev: PointerEvent) => {
-      if (ev.pointerId !== drag.pointerId) return;
-      finish();
-    };
-
-    const onWinBlur = () => finish();
-
-    desktopDragCleanupRef.current = cleanup;
-    window.addEventListener('pointermove', onWinMove);
-    window.addEventListener('pointerup', onWinEnd);
-    window.addEventListener('pointercancel', onWinEnd);
-    window.addEventListener('blur', onWinBlur);
-  };
-
-  const onDesktopHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) =>
-    startDesktopDrag(e, 3);
-
-  const resetDesktopPosition = () => {
-    const el = sheetDomRef.current;
-    if (el) {
-      el.style.left = '';
-      el.style.top = '';
-      el.style.bottom = '';
-      el.style.height = '';
-      el.style.maxHeight = '';
-      el.style.transition = '';
-    }
-    setDesktopPos(null);
-  };
-
   // Allow dragging the sheet down when a mobile scrollable list is at its very top
   useEffect(() => {
     const bodyEl = sheetBodyRef.current;
@@ -677,14 +536,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
   if (desktopCollapsed) {
     return (
-      <div
-        className="st-hud-top fixed left-4 top-[76px] z-20 hidden md:block"
-        style={
-          desktopPos
-            ? { left: `${desktopPos.x}px`, top: `${desktopPos.y}px` }
-            : undefined
-        }
-      >
+      <div className="st-hud-top fixed left-4 top-[76px] z-20 hidden md:block">
         <button
           type="button"
           onClick={() => setDesktopCollapsed(false)}
@@ -715,59 +567,59 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const showPeekSummary = mobileMode === 'peek' && !dragAbovePeek;
 
   const mobileFrameClass = isDraggingSheet
-    ? 'bottom-0 left-0 right-0 rounded-t-[20px]'
+    ? 'bottom-0 left-0 right-0 rounded-t-[24px]'
     : mobileMode === 'full'
-    ? 'bottom-0 left-0 right-0 top-[60px] rounded-t-[20px]'
+    ? 'bottom-0 left-0 right-0 top-[60px] rounded-t-[24px]'
     : mobileMode === 'peek'
-    ? 'bottom-0 left-0 right-0 h-auto rounded-t-[20px] md:h-auto'
-    : 'bottom-0 left-0 right-0 h-[43dvh] min-h-[250px] max-h-[380px] rounded-t-[20px] md:h-auto md:max-h-none';
+    ? 'bottom-0 left-0 right-0 h-auto rounded-t-[24px] md:h-auto'
+    : 'bottom-0 left-0 right-0 h-[43dvh] min-h-[250px] max-h-[380px] rounded-t-[24px] md:h-auto md:max-h-none';
 
   const combinedAsideStyle: React.CSSProperties | undefined = !isDesktop
     ? isDraggingSheet
       ? { transition: 'none', willChange: 'height' }
       : {
           transition:
-            'height 260ms cubic-bezier(0.16, 1, 0.3, 1), top 260ms cubic-bezier(0.16, 1, 0.3, 1)',
+            'height 320ms cubic-bezier(0.2, 1.12, 0.34, 1), top 320ms cubic-bezier(0.2, 1.12, 0.34, 1)',
         }
-    : desktopPos
-    ? {
-        left: `${desktopPos.x}px`,
-        top: `${desktopPos.y}px`,
-        bottom: 'auto',
-        height: `min(660px, calc(100dvh - ${desktopPos.y + 16}px))`,
-        maxHeight: `calc(100dvh - ${desktopPos.y + 16}px)`,
-        transition: isDraggingDesktop ? 'none' : undefined,
-        willChange: isDraggingDesktop ? 'left, top' : undefined,
-      }
-    : undefined;
+    : panelStyle;
 
   return (
     <aside
-      ref={sheetDomRef}
+      ref={attachSheetRef}
       style={combinedAsideStyle}
       onClickCapture={(e) => {
-        if (suppressClickRef.current) {
+        if (!isDesktop && suppressClickRef.current) {
           e.preventDefault();
           e.stopPropagation();
           suppressClickRef.current = false;
         }
       }}
       aria-label="Transit routes and trip details"
-      className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${
-        isDraggingDesktop ? 'select-none' : ''
-      } ${mobileFrameClass}`}
+      className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${mobileFrameClass}`}
     >
-      {/* Desktop movable grip bar */}
+      {/* Desktop grab bar — park the panel wherever it suits the rider */}
       <div
-        onPointerDown={onDesktopHeaderPointerDown}
-        onDoubleClick={resetDesktopPosition}
-        title="Drag to move panel · Double-click to reset position"
-        className={`hidden shrink-0 items-center justify-center gap-1.5 border-b py-1 select-none transition-colors hover:bg-[var(--glass-bg-hover)] md:flex ${
-          isDraggingDesktop ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-        style={{ borderColor: 'var(--hairline)', touchAction: 'none' }}
+        {...handleProps}
+        title="Drag to move · double-click to snap back"
+        className="hidden select-none items-center gap-2 px-4 pt-3 pb-0.5 md:flex"
       >
         <GripHorizontal size={14} style={{ color: 'var(--text-muted)' }} />
+        <span
+          className="text-[10px] font-semibold uppercase tracking-[0.12em]"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Routes
+        </span>
+        {isMoved && (
+          <button
+            type="button"
+            onClick={reset}
+            className="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            Snap back
+          </button>
+        )}
       </div>
 
       {/* Mobile sheet real-time finger-tracking glide handle */}
@@ -876,17 +728,9 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
         <div key={selectedRoute.id} className="st-view-enter flex min-h-0 flex-1 flex-col">
           {/* Header */}
           <div
-            onPointerDown={(e) => {
-              if (isDesktop) onDesktopHeaderPointerDown(e);
-              else onMobileHeaderPointerDown(e);
-            }}
-            onDoubleClick={() => {
-              if (isDesktop && desktopPos) resetDesktopPosition();
-            }}
-            style={{ borderColor: 'var(--hairline)', touchAction: 'none' }}
-            className={`flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5 md:select-none ${
-              isDraggingDesktop ? 'md:cursor-grabbing' : 'md:cursor-grab'
-            }`}
+            onPointerDown={onMobileHeaderPointerDown}
+            style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'none' }}
+            className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5"
           >
             <button
               type="button"
@@ -911,7 +755,9 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 }}
               >
                 <Star
+                  key={favoriteIds.includes(selectedRoute.id) ? 'starred' : 'unstarred'}
                   size={15}
+                  className={favoriteIds.includes(selectedRoute.id) ? 'st-star-pop' : ''}
                   fill={favoriteIds.includes(selectedRoute.id) ? '#f59e0b' : 'none'}
                 />
               </button>
@@ -941,19 +787,6 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 <span>Locate</span>
               </button>
 
-              {desktopPos && (
-                <button
-                  type="button"
-                  onClick={resetDesktopPosition}
-                  title="Dock panel back to left"
-                  aria-label="Reset panel position"
-                  className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  <RotateCcw size={13} />
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => setDesktopCollapsed(true)}
@@ -966,7 +799,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
             </div>
           </div>
 
-          {/* Unified scrollable Route Summary + Stop Timeline */}
+          {/* Unified scrollable Route Summary + Stop Timeline so Stop Timeline is never crushed on phones */}
           <div className="glass-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {/* Route Summary */}
           <div
@@ -1178,7 +1011,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   color: 'var(--text-secondary)',
                 }}
               >
-                Express route without fixed intermediate stops. Follow the live vehicle marker on the map.
+                Live transit bus without fixed intermediate stops. Track its real-time GPS pin directly on the map.
               </div>
             ) : (
               <div className="relative pl-5">
@@ -1200,7 +1033,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                       className="st-rise group relative flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors hover:bg-[var(--glass-bg-hover)]"
                       style={{
                         background: isActiveStop ? 'var(--input-bg)' : 'transparent',
-                        animationDelay: `${Math.min(idx, 12) * 16}ms`,
+                        animationDelay: `${Math.min(idx, 12) * 20}ms`,
                       }}
                     >
                       {/* Timeline node */}
@@ -1263,21 +1096,32 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               {/* Header & Tabs */}
           <div
             onPointerDown={(e) => {
-              if (!isDesktop) onMobileHeaderPointerDown(e);
+              if (!isDesktop) {
+                onMobileHeaderPointerDown(e);
+                return;
+              }
+              const target = e.target as HTMLElement | null;
+              if (target?.closest('button, input, a, select, textarea')) return;
+              handleProps.onPointerDown(e);
             }}
-            className="border-b px-3.5 pb-2 pt-1.5 md:px-4 md:pb-2.5 md:pt-2.5"
-            style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'pan-x' }}
+            onPointerMove={isDesktop ? handleProps.onPointerMove : undefined}
+            onPointerUp={isDesktop ? handleProps.onPointerUp : undefined}
+            onPointerCancel={isDesktop ? handleProps.onPointerCancel : undefined}
+            onDoubleClick={(e) => {
+              if (!isDesktop) return;
+              const target = e.target as HTMLElement | null;
+              if (target?.closest('button, input, a, select, textarea')) return;
+              handleProps.onDoubleClick();
+            }}
+            title={isDesktop ? 'Drag Campus Transit Fleet anywhere · double-click to snap back' : undefined}
+            className="select-none border-b px-4 pb-2.5 pt-2 md:pt-3.5"
+            style={{
+              borderColor: 'var(--hairline)',
+              touchAction: isDesktop ? 'none' : 'pan-x',
+              cursor: isDesktop ? handleProps.style.cursor : undefined,
+            }}
           >
-            <div
-              onPointerDown={onDesktopHeaderPointerDown}
-              onDoubleClick={() => {
-                if (isDesktop && desktopPos) resetDesktopPosition();
-              }}
-              className={`flex items-center justify-between gap-2 md:select-none ${
-                isDraggingDesktop ? 'md:cursor-grabbing' : 'md:cursor-grab'
-              }`}
-              style={{ touchAction: isDesktop ? 'none' : undefined }}
-            >
+            <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="font-display truncate text-sm font-bold tracking-tight sm:text-base">
                   Campus Transit Fleet
@@ -1286,35 +1130,21 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   {routes.length} routes · {liveCount} live GPS · Synced {lastSyncLabel}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                {desktopPos && (
-                  <button
-                    type="button"
-                    onClick={resetDesktopPosition}
-                    title="Dock panel back to left"
-                    aria-label="Reset panel position"
-                    className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    <RotateCcw size={13} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setDesktopCollapsed(true)}
-                  aria-label="Hide panel"
-                  className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  <PanelLeftClose size={15} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setDesktopCollapsed(true)}
+                aria-label="Hide panel"
+                className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <PanelLeftClose size={15} />
+              </button>
             </div>
 
-            {/* Tablet region switcher (All MP | Bhopal | SISTec GN) — hidden on phone since map pill handles MP toggle */}
+            {/* Mobile region switcher (All MP | Bhopal | SISTec GN) with sliding pill */}
             {onSelectRegion && (
               <div
-                className="relative mt-2 hidden grid-cols-3 rounded-xl p-0.5 md:grid lg:hidden"
+                className="relative mt-2 grid grid-cols-3 rounded-xl p-0.5 lg:hidden"
                 style={{
                   background: 'var(--input-bg)',
                   border: '1px solid var(--glass-border)',
@@ -1359,15 +1189,15 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               </div>
             )}
 
-            {/* Interactive stats strip (desktop/tablet only; mobile uses clean header counts + tabs) */}
-            <div className="mt-2 hidden grid-cols-3 gap-1.5 md:grid">
+            {/* Compact interactive stats strip (single-line on mobile, detailed on md+) */}
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('LIVE');
                   setAreaFilter('ALL');
                 }}
-                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
+                className="st-press flex items-center justify-between rounded-xl px-2 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)] md:px-2.5"
                 style={{
                   background:
                     activeTab === 'LIVE' ? 'var(--accent-live-soft)' : 'var(--input-bg)',
@@ -1383,7 +1213,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   />
                   Moving
                 </span>
-                <span className="font-mono-num text-sm font-bold tabular" style={{ color: movingCount > 0 ? 'var(--accent-live)' : 'var(--text-primary)' }}>
+                <span className="font-mono-num text-xs font-bold tabular md:text-sm" style={{ color: movingCount > 0 ? 'var(--accent-live)' : 'var(--text-primary)' }}>
                   {movingCount}
                 </span>
               </button>
@@ -1394,7 +1224,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   setActiveTab('LIVE');
                   setAreaFilter('LIVE');
                 }}
-                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
+                className="st-press flex items-center justify-between rounded-xl px-2 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)] md:px-2.5"
                 style={{
                   background:
                     activeTab === 'LIVE' && areaFilter === 'LIVE'
@@ -1411,7 +1241,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--accent-campus)' }} />
                   Live
                 </span>
-                <span className="font-mono-num text-sm font-bold tabular" style={{ color: 'var(--accent-campus)' }}>
+                <span className="font-mono-num text-xs font-bold tabular md:text-sm" style={{ color: 'var(--accent-campus)' }}>
                   {liveCount}
                 </span>
               </button>
@@ -1422,7 +1252,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   setActiveTab('ROUTES');
                   setAreaFilter('ALL');
                 }}
-                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
+                className="st-press flex items-center justify-between rounded-xl px-2 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)] md:px-2.5"
                 style={{
                   background:
                     activeTab === 'ROUTES' ? 'var(--glass-bg-hover)' : 'var(--input-bg)',
@@ -1435,7 +1265,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   <Bus size={11} />
                   Fleet
                 </span>
-                <span className="font-mono-num text-sm font-bold tabular">
+                <span className="font-mono-num text-xs font-bold tabular md:text-sm">
                   {routes.length}
                 </span>
               </button>
@@ -1443,7 +1273,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
             {/* Animated Segmented Fleet Tabs with sliding thumb */}
             <div
-              className="relative mt-2 grid grid-cols-3 rounded-xl p-1"
+              className="relative mt-2 grid grid-cols-3 rounded-xl p-0.5 md:p-1"
               style={{
                 background: 'var(--input-bg)',
                 border: '1px solid var(--glass-border)',
@@ -1451,14 +1281,14 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-1 top-1 left-1 rounded-lg shadow-sm"
+                className="pointer-events-none absolute bottom-0.5 top-0.5 left-0.5 rounded-[10px] shadow-sm md:bottom-1 md:top-1 md:left-1 md:rounded-lg"
                 style={{
-                  width: 'calc((100% - 8px) / 3)',
+                  width: 'calc((100% - 4px) / 3)',
                   background: 'var(--cta-bg)',
                   transform: `translateX(${
                     (['ROUTES', 'LIVE', 'HELPDESK'] as SheetTab[]).indexOf(activeTab) * 100
                   }%)`,
-                  transition: 'transform 240ms var(--ease-glide)',
+                  transition: 'transform 260ms cubic-bezier(0.22, 1.12, 0.36, 1)',
                 }}
               />
               {(
@@ -1474,7 +1304,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className="relative z-10 rounded-lg py-1.5 text-[11.5px] font-semibold tabular transition-colors duration-200"
+                    className="relative z-10 rounded-[10px] py-1.5 text-[11.5px] font-semibold tabular transition-colors duration-200"
                     style={{
                       color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
                     }}
@@ -1531,11 +1361,12 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                         key={f.id}
                         type="button"
                         onClick={() => setAreaFilter(f.id)}
-                        className="st-press shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors duration-150 md:px-2.5 md:py-1"
+                        className="st-press shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium transition-all duration-200 md:px-2.5 md:py-1"
                         style={{
                           background: active ? 'var(--cta-bg)' : 'var(--input-bg)',
                           color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
                           border: `1px solid ${active ? 'transparent' : 'var(--glass-border)'}`,
+                          transform: active ? 'scale(1.03)' : 'scale(1)',
                         }}
                       >
                         {f.label}
@@ -1556,7 +1387,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   className="text-[11px] font-semibold uppercase tracking-wider"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  Transport Advisories
+                  Live Transport Advisories
                 </div>
                 {advisories.map((adv) => (
                   <div
@@ -1666,6 +1497,26 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   <ExternalLink size={14} />
                 </button>
               </div>
+
+              {/* Keyboard shortcuts hint */}
+              <div
+                className="hidden rounded-2xl p-3 text-[11px] md:block"
+                style={{
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--glass-border)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider">
+                  Keyboard Shortcuts
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>/</kbd> Search fleet</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>T</kbd> Switch theme</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>M</kbd> All MP / Bhopal</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>Esc</kbd> Back / Clear</span>
+                </div>
+              </div>
             </div>
           ) : (
             <div
@@ -1687,12 +1538,12 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   </div>
                   <div className="space-y-1">
                     <div className="text-xs font-semibold">
-                      {areaFilter === 'PINNED' ? 'No pinned routes' : 'No matching routes'}
+                      {areaFilter === 'PINNED' ? 'No pinned routes yet' : 'No matching routes'}
                     </div>
                     <p className="max-w-[240px] text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       {areaFilter === 'PINNED'
-                        ? 'Star any bus route to pin it to the top of your list.'
-                        : 'Clear filters to view all active SISTec campus corridors.'}
+                        ? 'Tap the star next to any route to pin your daily bus for one-tap access.'
+                        : 'Try clearing filters to inspect all 43 SISTec campus bus corridors.'}
                     </p>
                   </div>
                   <button
@@ -1715,16 +1566,16 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   return (
                     <div
                       key={route.id}
-                      className="flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-[var(--glass-bg-hover)] md:gap-3 md:px-4 md:py-3"
+                      className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--glass-bg-hover)]"
                       style={{ borderColor: 'var(--hairline)' }}
                     >
                       <button
                         type="button"
                         onClick={() => handlePickRoute(route.id)}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left md:gap-3"
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.22,1.2,0.36,1)] group-hover:translate-x-1"
                       >
                         <span
-                          className="font-mono-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11.5px] font-bold md:h-10 md:w-10 md:text-xs"
+                          className="font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-transform duration-150 group-hover:scale-105"
                           style={{
                             background: 'var(--input-bg)',
                             border: '1px solid var(--glass-border)',
@@ -1780,7 +1631,9 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                         style={{ color: pinned ? '#f59e0b' : 'var(--text-muted)' }}
                       >
                         <Star
+                          key={pinned ? 'starred' : 'unstarred'}
                           size={15}
+                          className={pinned ? 'st-star-pop' : ''}
                           fill={pinned ? '#f59e0b' : 'none'}
                         />
                       </button>

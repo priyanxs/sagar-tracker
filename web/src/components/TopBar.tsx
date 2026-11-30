@@ -39,9 +39,9 @@ interface TopBarProps {
 }
 
 const LAYER_OPTIONS: { id: MapLayerMode; label: string; hint: string }[] = [
-  { id: 'LIGHT', label: 'Light', hint: 'Clean daytime streets' },
-  { id: 'DARK', label: 'Dark', hint: 'Low-glare dark map' },
-  { id: 'SATELLITE', label: 'Satellite', hint: 'Aerial imagery with labels' },
+  { id: 'LIGHT', label: 'Light', hint: 'Minimal daytime roads' },
+  { id: 'DARK', label: 'Dark', hint: 'Low-glare night roads' },
+  { id: 'SATELLITE', label: 'Satellite', hint: 'Aerial with labels' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -66,14 +66,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const layerBoxRef = useRef<HTMLDivElement | null>(null);
 
-  // Keyboard Cmd/Ctrl+K or "/" focuses search, "Escape" dismisses popovers
+  // Keyboard "/" focuses search, "Escape" dismisses popovers
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        setSearchFocused(true);
-      } else if (
+      if (
         e.key === '/' &&
         document.activeElement?.tagName !== 'INPUT' &&
         document.activeElement?.tagName !== 'TEXTAREA'
@@ -149,7 +145,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => onSelectRegion('BHOPAL')}
-          className="liquid-glass st-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-auto sm:gap-2 sm:px-3"
+          className="liquid-glass st-press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2 sm:h-11 sm:gap-2.5 sm:px-3"
           title="Center Bhopal fleet"
         >
           <img
@@ -161,7 +157,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             Sagar Tracker
           </span>
           <span
-            className="hidden items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular md:flex"
+            className="hidden items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular min-[410px]:flex sm:gap-1.5 sm:px-2 sm:text-[11px]"
             style={{
               background: 'var(--accent-live-soft)',
               color: 'var(--accent-live)',
@@ -189,7 +185,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 setQuery(e.target.value);
                 setSearchFocused(true);
               }}
-              placeholder="Search route, stop, or city"
+              placeholder="Search route, stop, city…"
               aria-label="Search routes, stops, drivers, or Madhya Pradesh cities"
               className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--text-muted)] sm:text-[13px]"
               style={{ color: 'var(--text-primary)' }}
@@ -199,7 +195,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-[var(--glass-bg-hover)]"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 <X size={14} />
@@ -213,7 +209,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   border: '1px solid var(--glass-border)',
                 }}
               >
-                ⌘K
+                /
               </kbd>
             )}
           </div>
@@ -353,7 +349,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               transform: `translateX(${
                 activeRegion === 'MP' ? 0 : activeRegion === 'CAMPUS' ? 200 : 100
               }%)`,
-              transition: 'transform 260ms cubic-bezier(0.16, 1, 0.3, 1)',
+              transition: 'transform 320ms cubic-bezier(0.22, 1.15, 0.36, 1)',
             }}
           />
           {(
@@ -438,7 +434,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="liquid-glass st-press flex h-10 w-10 items-center justify-center rounded-full sm:h-11 sm:w-11"
+          className="liquid-glass st-press flex h-10 w-10 items-center justify-center rounded-full hover:scale-105 sm:h-11 sm:w-11"
         >
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
