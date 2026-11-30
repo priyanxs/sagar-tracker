@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bus,
   ChevronDown,
   Globe,
   Layers,
@@ -149,16 +148,11 @@ export const TopBar: React.FC<TopBarProps> = ({
           className="liquid-glass st-press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2 sm:h-11 sm:gap-2.5 sm:px-3"
           title="Center Bhopal fleet"
         >
-          <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-            style={{
-              background: 'var(--accent-live-soft)',
-              color: 'var(--accent-live)',
-              border: '1px solid var(--accent-live-border)',
-            }}
-          >
-            <Bus size={14} strokeWidth={2.3} />
-          </span>
+          <img
+            src="/sistec-logo.png"
+            alt="SISTec Logo"
+            className="st-sistec-logo h-7 w-7 shrink-0 object-contain"
+          />
           <span className="hidden font-display text-sm font-bold tracking-tight md:inline">
             Sagar Tracker
           </span>

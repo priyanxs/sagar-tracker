@@ -316,37 +316,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     );
     const polyPoints = hasRoadGeometry ? routeGeometry!.polyline : stopPoints;
 
-    if (polyPoints.length > 1) {
-      // Soft ambient outer glow + crisp Uber inner path
-      L.polyline(polyPoints, {
-        color: '#06c167',
-        weight: 10,
-        opacity: 0.22,
-        lineCap: 'round',
-        lineJoin: 'round',
-        interactive: false,
-      }).addTo(layer);
-
-      L.polyline(polyPoints, {
-        color: theme === 'dark' ? '#ffffff' : '#09090b',
-        weight: 3.5,
-        opacity: 0.92,
-        lineCap: 'round',
-        lineJoin: 'round',
-        interactive: false,
-      }).addTo(layer);
-
-      L.polyline(polyPoints, {
-        color: '#06c167',
-        weight: 2,
-        opacity: 0.9,
-        dashArray: '4 8',
-        lineCap: 'round',
-        className: 'st-route-flow',
-        interactive: false,
-      }).addTo(layer);
-    }
-
     const animateNodes = animatedRouteIdRef.current !== activeRoute.id;
     animatedRouteIdRef.current = activeRoute.id;
 

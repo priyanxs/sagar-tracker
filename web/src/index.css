@@ -35,13 +35,13 @@ html.light {
   --text-primary: #090b10;
   --text-secondary: #303542;
   --text-muted: #596070;
-  --glass-bg: rgba(255, 255, 255, 0.34);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.50);
-  --glass-sub-bg: rgba(255, 255, 255, 0.44);
+  --glass-bg: rgba(255, 255, 255, 0.56);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.68);
+  --glass-sub-bg: rgba(255, 255, 255, 0.62);
   --glass-bg-hover: rgba(16, 20, 32, 0.065);
-  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.80);
   --glass-border-strong: rgba(16, 20, 32, 0.22);
-  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 0 rgba(16, 20, 32, 0.06);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(16, 20, 32, 0.06);
   --glass-shadow: 0 22px 50px rgba(15, 23, 42, 0.14), 0 6px 16px rgba(15, 23, 42, 0.08);
   --accent-glow: rgba(5, 150, 105, 0.24);
   --hairline: rgba(16, 20, 32, 0.095);
@@ -54,7 +54,7 @@ html.light {
   --accent-campus: #2563eb;
   --accent-warn: #d97706;
   --accent-danger: #dc2626;
-  --input-bg: rgba(255, 255, 255, 0.52);
+  --input-bg: rgba(255, 255, 255, 0.66);
   --focus-ring: rgba(15, 23, 42, 0.32);
   color-scheme: light;
 }
@@ -102,14 +102,24 @@ html.light {
   font-variant-numeric: tabular-nums;
 }
 
-/* Deep frosted liquid glass: dual-pass cascading blur melts underlying aurora/map details into luminous frost */
+/* Theme-aware SISTec crest logo: native black ink in Light mode, crisp white in Dark mode */
+.st-sistec-logo {
+  filter: contrast(1.06);
+  transition: filter 220ms ease;
+}
+
+html:not(.light) .st-sistec-logo {
+  filter: invert(1) contrast(1.1);
+}
+
+/* Deep frosted liquid glass: rich single-pass backdrop blur melts underlying map & aurora cleanly */
 @layer components {
   .liquid-glass {
     position: relative;
     color: var(--text-primary);
-    background-color: rgba(12, 16, 26, 0.14);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    background-color: var(--glass-bg);
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-specular), var(--glass-shadow);
     transition: background-color 260ms ease, border-color 240ms ease, box-shadow 280ms ease, color 200ms ease, backdrop-filter 280ms ease;
@@ -122,62 +132,59 @@ html.light {
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
-    background-color: var(--glass-bg);
     background-image: linear-gradient(
       150deg,
       rgba(255, 255, 255, 0.11) 0%,
       rgba(255, 255, 255, 0.02) 48%,
       rgba(255, 255, 255, 0.06) 100%
     );
-    backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
-    -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.04);
     transition: background-color 260ms ease;
   }
 
   html.light .liquid-glass {
-    background-color: rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(22px) saturate(195%);
-    -webkit-backdrop-filter: blur(22px) saturate(195%);
+    background-color: var(--glass-bg);
+    backdrop-filter: blur(30px) saturate(190%) brightness(1.03);
+    -webkit-backdrop-filter: blur(30px) saturate(190%) brightness(1.03);
   }
 
   html.light .liquid-glass::before {
-    background-color: var(--glass-bg);
     background-image: linear-gradient(
       150deg,
-      rgba(255, 255, 255, 0.48) 0%,
-      rgba(255, 255, 255, 0.16) 54%,
-      rgba(255, 255, 255, 0.30) 100%
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(255, 255, 255, 0.22) 54%,
+      rgba(255, 255, 255, 0.36) 100%
     );
-    backdrop-filter: blur(18px) saturate(210%) brightness(1.02);
-    -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.02);
   }
 
-  .liquid-glass.liquid-glass-elevated::before,
-  html.light .liquid-glass.liquid-glass-elevated::before {
+  .liquid-glass.liquid-glass-elevated,
+  html.light .liquid-glass.liquid-glass-elevated {
     background-color: var(--glass-bg-elevated);
   }
 
   /* Frosted nested component box inside cards/modals */
   .glass-subcard {
     background: var(--glass-sub-bg);
-    backdrop-filter: blur(16px) saturate(175%);
-    -webkit-backdrop-filter: blur(16px) saturate(175%);
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     transition: background-color 200ms ease, border-color 200ms ease, box-shadow 220ms ease;
   }
 
   html.light .glass-subcard {
+    background: var(--glass-sub-bg);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
     border-color: rgba(16, 20, 32, 0.10);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 14px rgba(15, 23, 42, 0.05);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 4px 14px rgba(15, 23, 42, 0.05);
   }
 
   .liquid-pill {
     position: relative;
     color: var(--text-primary);
-    background: rgba(16, 20, 30, 0.16);
-    backdrop-filter: blur(18px) saturate(180%);
-    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    background: rgba(16, 20, 30, 0.38);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-specular), 0 8px 22px rgba(0, 0, 0, 0.24);
     transition: transform 240ms cubic-bezier(0.22, 1.25, 0.36, 1), background-color 180ms ease, border-color 180ms ease, box-shadow 220ms ease;
@@ -191,20 +198,17 @@ html.light {
     border-radius: inherit;
     pointer-events: none;
     background: var(--glass-bg-elevated);
-    backdrop-filter: blur(16px) saturate(190%);
-    -webkit-backdrop-filter: blur(16px) saturate(190%);
   }
 
   html.light .liquid-pill {
-    background: rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(18px) saturate(195%);
-    -webkit-backdrop-filter: blur(18px) saturate(195%);
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
     box-shadow: var(--glass-specular), 0 8px 20px rgba(16, 18, 28, 0.10);
   }
 
   html.light .liquid-pill::before {
-    backdrop-filter: blur(16px) saturate(205%);
-    -webkit-backdrop-filter: blur(16px) saturate(205%);
+    background: rgba(255, 255, 255, 0.38);
   }
 }
 
@@ -1110,8 +1114,8 @@ html.light .st-progress::after {
 @media (max-width: 767px), (pointer: coarse) {
   .liquid-glass,
   html.light .liquid-glass {
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
     background-color: var(--glass-bg-elevated);
   }
   .liquid-glass::before,
@@ -1123,8 +1127,8 @@ html.light .st-progress::after {
   }
   .liquid-pill,
   html.light .liquid-pill {
-    backdrop-filter: blur(10px) saturate(150%);
-    -webkit-backdrop-filter: blur(10px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
   }
   .glass-subcard,
   .glass-input {

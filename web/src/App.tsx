@@ -64,8 +64,16 @@ interface ToastState {
   tone: 'live' | 'info';
 }
 
-function isAdminPath(pathname: string): boolean {
-  return pathname === '/admin' || pathname.startsWith('/admin/');
+function isAdminPortalLocation(): boolean {
+  const host = window.location.hostname.toLowerCase();
+  const path = window.location.pathname.toLowerCase();
+  return (
+    host.startsWith('admin.') ||
+    host === 'sagartracker-admin.vercel.app' ||
+    host.startsWith('sagartracker-admin-') ||
+    path === '/admin' ||
+    path.startsWith('/admin/')
+  );
 }
 
 function loadInitialSession(): UserSession | null {
@@ -123,7 +131,7 @@ function resolveInitialRouteId(routes: BusRoute[]): string | null {
 export const App: React.FC = () => {
   const initialRoutes = useMemo(getSeedRoutes, []);
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? isAdminPath(window.location.pathname) : false
+    typeof window !== 'undefined' ? isAdminPortalLocation() : false
   );
   const [session, setSession] = useState<UserSession | null>(loadInitialSession);
   const [adminSession, setAdminSession] = useState<AdminSession | null>(loadInitialAdminSession);
@@ -165,7 +173,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onPopState = () => {
-      setIsAdminRoute(isAdminPath(window.location.pathname));
+      setIsAdminRoute(isAdminPortalLocation());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);

@@ -23,7 +23,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  ShieldCheck,
   Sun,
   Trash2,
   Upload,
@@ -553,16 +552,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           onClick={() => setSection('OVERVIEW')}
           className="liquid-glass liquid-glass-elevated st-press order-1 flex h-10 shrink-0 items-center gap-2 rounded-full px-3 sm:h-11 sm:px-3.5"
         >
-          <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-            style={{
-              background: 'var(--accent-live-soft)',
-              color: 'var(--accent-live)',
-              border: '1px solid var(--accent-live-border)',
-            }}
-          >
-            <ShieldCheck size={14} strokeWidth={2.3} />
-          </span>
+          <img
+            src="/sistec-logo.png"
+            alt="SISTec Logo"
+            className="st-sistec-logo h-7 w-7 shrink-0 object-contain"
+          />
           <span className="hidden font-display text-sm font-bold tracking-tight md:inline">
             Sagar Tracker
           </span>
