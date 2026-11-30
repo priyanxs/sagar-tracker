@@ -72,25 +72,6 @@
       border: 2.5px solid #FFFFFF;
     }
 
-    /* Trip overlay pins */
-    .trip-pin {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #FFFFFF;
-      border: 2px solid #FFFFFF;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
-      white-space: nowrap;
-      transform: translate(-50%, -100%);
-    }
-    .trip-pin.origin { background: #2563EB; }
-    .trip-pin.walk-stop { background: #D97706; }
-    .trip-pin.dest { background: #059669; }
-
     /* Fleet bus markers */
     .bus-chip {
       display: inline-flex;
@@ -170,7 +151,6 @@
     let currentTileLayer = null;
     let currentStyle = 'STREETS';
     let isDarkTheme = false;
-    let pickModeActive = false;
 
     function setMapStyle(style) {
       const cfg = TILE_CONFIGS[style] || TILE_CONFIGS.STREETS;
@@ -207,7 +187,6 @@
     });
 
     const routeLayer = L.layerGroup().addTo(map);
-    const tripLayer = L.layerGroup().addTo(map);
     const fleetLayer = L.layerGroup().addTo(map);
     const busMarkers = new Map();
 
@@ -217,7 +196,6 @@
     let lastSelectedStopIdx = -1;
     let lastRouteData = null;
     let lastHasGeometry = false;
-    let lastTripKey = null;
 
     function getAccent() {
       return isDarkTheme ? '#10E88A' : '#059669';
@@ -300,67 +278,11 @@
         }).addTo(routeLayer);
 
         marker.on('click', () => {
-          if (pickModeActive) return;
           if (window.AndroidBridge && window.AndroidBridge.onStopClicked) {
             window.AndroidBridge.onStopClicked(idx);
           }
         });
       });
-    }
-
-    function renderTripOverlay(trip) {
-      tripLayer.clearLayers();
-      if (!trip) {
-        lastTripKey = null;
-        return;
-      }
-
-      const key = `${trip.mode}:${trip.walkStartLat},${trip.walkStartLng}->${trip.walkEndLat},${trip.walkEndLng}`;
-      const isNewTrip = key !== lastTripKey;
-      lastTripKey = key;
-
-      const walkPoints = [[trip.walkStartLat, trip.walkStartLng], [trip.walkEndLat, trip.walkEndLng]];
-      L.polyline(walkPoints, {
-        color: '#F59E0B',
-        weight: 4.5,
-        opacity: 0.95,
-        dashArray: '7, 8',
-        lineCap: 'round'
-      }).addTo(tripLayer);
-
-      const startCls = trip.mode === 'NEARBY' ? 'origin' : 'walk-stop';
-      const endCls = trip.mode === 'NEARBY' ? 'walk-stop' : 'dest';
-
-      L.marker([trip.walkStartLat, trip.walkStartLng], {
-        zIndexOffset: 950,
-        icon: L.divIcon({
-          className: '',
-          html: `<div class="trip-pin ${startCls}">${trip.walkStartLabel}</div>`,
-          iconSize: [0, 0],
-          iconAnchor: [0, 0]
-        })
-      }).addTo(tripLayer);
-
-      L.marker([trip.walkEndLat, trip.walkEndLng], {
-        zIndexOffset: 960,
-        icon: L.divIcon({
-          className: '',
-          html: `<div class="trip-pin ${endCls}">${trip.walkEndLabel}</div>`,
-          iconSize: [0, 0],
-          iconAnchor: [0, 0]
-        })
-      }).addTo(tripLayer);
-
-      if (isNewTrip) {
-        const bounds = L.latLngBounds(walkPoints);
-        bounds.extend([CAMPUS_LAT, CAMPUS_LNG]);
-        map.fitBounds(bounds, {
-          paddingTopLeft: [40, 130],
-          paddingBottomRight: [40, 290],
-          maxZoom: 15,
-          animate: true
-        });
-      }
     }
 
     function renderFleet() {
@@ -390,7 +312,6 @@
             icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] })
           }).addTo(fleetLayer);
           m.on('click', () => {
-            if (pickModeActive) return;
             if (window.AndroidBridge && window.AndroidBridge.onBusClicked) {
               window.AndroidBridge.onBusClicked(bus.id);
             }
@@ -407,13 +328,6 @@
       }
     }
 
-    map.on('click', (e) => {
-      if (!pickModeActive) return;
-      if (window.AndroidBridge && window.AndroidBridge.onMapPicked) {
-        window.AndroidBridge.onMapPicked(e.latlng.lat, e.latlng.lng);
-      }
-    });
-
     window.updateMapState = function(payload) {
       try {
         const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
@@ -426,15 +340,13 @@
         lastSelectedStopIdx = typeof data.selectedStopIndex === 'number' ? data.selectedStopIndex : -1;
         lastShowAll = data.showAllBuses !== false;
         lastFleetData = data.fleet || [];
-        pickModeActive = !!data.pickMode;
 
         if (data.mapStyle) setMapStyle(data.mapStyle);
         if (typeof data.isDark === 'boolean') setThemeMode(data.isDark);
 
         if (data.selectedRoute) {
-          renderRoute(data.selectedRoute, !data.tripOverlay && (routeChanged || (gotNewGeometry && !stopChanged)));
+          renderRoute(data.selectedRoute, routeChanged || (gotNewGeometry && !stopChanged));
         }
-        renderTripOverlay(data.tripOverlay || null);
         renderFleet();
       } catch (e) {
         console.error('updateMapState error', e);

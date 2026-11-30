@@ -12,7 +12,6 @@ import type {
   BusStop,
   MapLayerMode,
   MapRegionMode,
-  PlannedTrip,
   RouteGeometry,
   RouteWithTelemetry,
   ThemeMode,
@@ -23,8 +22,6 @@ interface MpBusMapProps {
   selectedRoute: RouteWithTelemetry | null;
   selectedStop: BusStop | null;
   routeGeometry: RouteGeometry | null;
-  activeTripPlan?: PlannedTrip | null;
-  mapPickMode?: 'ORIGIN' | 'DEST' | null;
   showAllBuses: boolean;
   mapLayer: MapLayerMode;
   theme: ThemeMode;
@@ -35,7 +32,6 @@ interface MpBusMapProps {
   introZoom?: boolean;
   onSelectRoute: (routeId: string) => void;
   onSelectStop: (stop: BusStop) => void;
-  onMapPickCoord?: (coord: { lat: number; lng: number }) => void;
   onZoomChange?: (zoom: number) => void;
 }
 
@@ -61,8 +57,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   selectedRoute,
   selectedStop,
   routeGeometry,
-  activeTripPlan = null,
-  mapPickMode = null,
   showAllBuses,
   mapLayer,
   theme,
@@ -73,7 +67,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   introZoom = false,
   onSelectRoute,
   onSelectStop,
-  onMapPickCoord,
   onZoomChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -83,7 +76,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   const mpLayerRef = useRef<L.LayerGroup | null>(null);
   const mpHubLayerRef = useRef<L.LayerGroup | null>(null);
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
-  const tripLayerRef = useRef<L.LayerGroup | null>(null);
   const fleetLayerRef = useRef<L.LayerGroup | null>(null);
   const userLayerRef = useRef<L.LayerGroup | null>(null);
   const hasRenderedFleetRef = useRef(false);
@@ -93,13 +85,9 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
 
   const onSelectRouteRef = useRef(onSelectRoute);
   const onSelectStopRef = useRef(onSelectStop);
-  const onMapPickCoordRef = useRef(onMapPickCoord);
-  const mapPickModeRef = useRef(mapPickMode);
   const onZoomChangeRef = useRef(onZoomChange);
   onSelectRouteRef.current = onSelectRoute;
   onSelectStopRef.current = onSelectStop;
-  onMapPickCoordRef.current = onMapPickCoord;
-  mapPickModeRef.current = mapPickMode;
   onZoomChangeRef.current = onZoomChange;
 
   // Initialize Leaflet map once
@@ -131,7 +119,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     const mpLayer = L.layerGroup().addTo(map);
     const mpHubLayer = L.layerGroup().addTo(map);
     const routeLayer = L.layerGroup().addTo(map);
-    const tripLayer = L.layerGroup().addTo(map);
     const fleetLayer = L.layerGroup().addTo(map);
     const userLayer = L.layerGroup().addTo(map);
 
@@ -217,27 +204,18 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       }
     };
 
-    const onMapClick = (ev: L.LeafletMouseEvent) => {
-      if (mapPickModeRef.current && onMapPickCoordRef.current) {
-        onMapPickCoordRef.current({ lat: ev.latlng.lat, lng: ev.latlng.lng });
-      }
-    };
-
     map.on('zoomend', syncHubVisibility);
-    map.on('click', onMapClick);
     syncHubVisibility();
 
     mapRef.current = map;
     mpLayerRef.current = mpLayer;
     mpHubLayerRef.current = mpHubLayer;
     routeLayerRef.current = routeLayer;
-    tripLayerRef.current = tripLayer;
     fleetLayerRef.current = fleetLayer;
     userLayerRef.current = userLayer;
 
     return () => {
       map.off('zoomend', syncHubVisibility);
-      map.off('click', onMapClick);
       map.remove();
       mapRef.current = null;
     };
@@ -439,108 +417,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     }
   }, [selectedRoute?.id, selectedRoute?.stops, selectedStop, routeGeometry, theme]);
 
-  // Render active Nearby / Dispersal multimodal walk leg & pins
-  useEffect(() => {
-    const map = mapRef.current;
-    const layer = tripLayerRef.current;
-    if (!map || !layer) return;
-
-    layer.clearLayers();
-    if (!activeTripPlan) return;
-
-    const escapeHtml = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-    if (activeTripPlan.mode === 'TO_CAMPUS') {
-      const originPt: [number, number] = [activeTripPlan.originLat, activeTripPlan.originLng];
-      const boardPt: [number, number] = [activeTripPlan.boardLat, activeTripPlan.boardLng];
-
-      L.polyline([originPt, boardPt], {
-        color: '#f59e0b',
-        weight: 4,
-        opacity: 0.92,
-        dashArray: '6 8',
-        lineCap: 'round',
-        interactive: false,
-      }).addTo(layer);
-
-      L.marker(originPt, {
-        zIndexOffset: 980,
-        icon: L.divIcon({
-          className: '',
-          html: `<div class="st-trip-pin is-origin"><span>${escapeHtml(
-            activeTripPlan.originLabel
-          )}</span></div>`,
-          iconSize: [0, 0],
-        }),
-      }).addTo(layer);
-
-      L.marker(boardPt, {
-        zIndexOffset: 970,
-        icon: L.divIcon({
-          className: '',
-          html: `<div class="st-trip-pin is-stop-highlight"><span>Board · ${escapeHtml(
-            activeTripPlan.boardLabel
-          )}</span></div>`,
-          iconSize: [0, 0],
-        }),
-      }).addTo(layer);
-
-      const isDesktop = window.innerWidth >= 768;
-      map.flyToBounds([originPt, boardPt], {
-        paddingTopLeft: isDesktop ? [430, 100] : [40, 100],
-        paddingBottomRight: isDesktop ? [80, 60] : [40, 320],
-        maxZoom: 15,
-        duration: 0.7,
-      });
-    } else {
-      const dropPt: [number, number] = [activeTripPlan.dropLat, activeTripPlan.dropLng];
-      const destPt: [number, number] = [
-        activeTripPlan.destinationLat,
-        activeTripPlan.destinationLng,
-      ];
-
-      L.polyline([dropPt, destPt], {
-        color: '#f59e0b',
-        weight: 4,
-        opacity: 0.92,
-        dashArray: '6 8',
-        lineCap: 'round',
-        interactive: false,
-      }).addTo(layer);
-
-      L.marker(dropPt, {
-        zIndexOffset: 970,
-        icon: L.divIcon({
-          className: '',
-          html: `<div class="st-trip-pin is-stop-highlight"><span>Get off · ${escapeHtml(
-            activeTripPlan.dropLabel
-          )}</span></div>`,
-          iconSize: [0, 0],
-        }),
-      }).addTo(layer);
-
-      L.marker(destPt, {
-        zIndexOffset: 985,
-        icon: L.divIcon({
-          className: '',
-          html: `<div class="st-trip-pin is-dest"><span>${escapeHtml(
-            activeTripPlan.destinationLabel
-          )}</span></div>`,
-          iconSize: [0, 0],
-        }),
-      }).addTo(layer);
-
-      const isDesktop = window.innerWidth >= 768;
-      map.flyToBounds([dropPt, destPt], {
-        paddingTopLeft: isDesktop ? [430, 100] : [40, 100],
-        paddingBottomRight: isDesktop ? [80, 60] : [40, 320],
-        maxZoom: 15,
-        duration: 0.7,
-      });
-    }
-  }, [activeTripPlan]);
-
   // Render live bus chips
   useEffect(() => {
     const layer = fleetLayerRef.current;
@@ -636,7 +512,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     <div
       className={`relative h-full w-full map-mode-${mapLayer.toLowerCase()} ${
         introZoom ? 'st-map-enter' : ''
-      } ${mapPickMode ? '[&_.leaflet-container]:!cursor-crosshair' : ''}`}
+      }`}
     >
       <div ref={containerRef} className="h-full w-full" />
     </div>

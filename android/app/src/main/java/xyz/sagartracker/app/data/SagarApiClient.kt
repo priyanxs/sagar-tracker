@@ -197,50 +197,6 @@ object SagarApiClient {
         }.getOrNull()
     }
 
-    suspend fun geocodeBhopalPlace(query: String): List<PlaceCandidate> = withContext(Dispatchers.IO) {
-        val clean = query.trim()
-        if (clean.length < 2) return@withContext emptyList()
-        try {
-            val encoded = java.net.URLEncoder.encode("$clean, Bhopal, Madhya Pradesh", "UTF-8")
-            val url = "https://nominatim.openstreetmap.org/search?format=json&limit=5&viewbox=76.6,23.9,78.1,22.9&bounded=1&countrycodes=in&q=$encoded"
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 4000
-                readTimeout = 4000
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "SagarTracker-Android/2.0 (SISTec Campus)")
-            }
-            if (conn.responseCode !in 200..299) return@withContext emptyList()
-            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val arr = org.json.JSONArray(text)
-            val list = mutableListOf<PlaceCandidate>()
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val display = obj.optString("display_name")
-                val parts = display.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                val name = parts.firstOrNull() ?: clean
-                val subtitle = parts.drop(1).take(2).joinToString(", ").ifBlank { "Bhopal, MP" }
-                val lat = obj.optString("lat").toDoubleOrNull()
-                val lng = obj.optString("lon").toDoubleOrNull()
-                if (lat != null && lng != null) {
-                    list.add(
-                        PlaceCandidate(
-                            id = "osm-${obj.optLong("place_id", i.toLong())}",
-                            name = name,
-                            subtitle = subtitle,
-                            lat = lat,
-                            lng = lng,
-                            kind = PlaceKind.CUSTOM
-                        )
-                    )
-                }
-            }
-            list
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
     suspend fun login(
         user: String,
         password: String,

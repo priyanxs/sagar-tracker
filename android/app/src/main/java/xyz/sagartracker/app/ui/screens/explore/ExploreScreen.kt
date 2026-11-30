@@ -2,14 +2,10 @@ package xyz.sagartracker.app.ui.screens.explore
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,14 +27,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
@@ -57,7 +51,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -75,14 +68,10 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import xyz.sagartracker.app.data.BusRoute
 import xyz.sagartracker.app.data.ExploreSheetTab
-import xyz.sagartracker.app.data.MapPickTarget
 import xyz.sagartracker.app.data.MapRegionPreset
 import xyz.sagartracker.app.data.MapStyle
-import xyz.sagartracker.app.data.OriginPoint
-import xyz.sagartracker.app.data.PlannedTrip
 import xyz.sagartracker.app.data.RouteFilter
 import xyz.sagartracker.app.data.RouteStop
-import xyz.sagartracker.app.data.TripPlanner
 import xyz.sagartracker.app.ui.components.AnimatedSlidingSegmentedBar
 import xyz.sagartracker.app.ui.components.BusStatusBadge
 import xyz.sagartracker.app.ui.components.LivePulseBadge
@@ -102,13 +91,9 @@ import kotlin.math.roundToInt
 fun ExploreScreen(
     routes: List<BusRoute>,
     filteredRoutes: List<BusRoute>,
-    nearbyPlans: List<PlannedTrip>,
-    plannerOrigin: OriginPoint,
     selectedRoute: BusRoute?,
     inspectingRoute: BusRoute?,
     selectedStop: RouteStop?,
-    activeTripPreview: PlannedTrip?,
-    mapPickTarget: MapPickTarget?,
     exploreSheetTab: ExploreSheetTab,
     routeSearchQuery: String,
     activeRouteFilter: RouteFilter,
@@ -132,10 +117,6 @@ fun ExploreScreen(
     onCloseRouteInspector: () -> Unit,
     onToggleFavorite: (String) -> Unit,
     onSelectStop: (RouteStop) -> Unit,
-    onClearTripPreview: () -> Unit,
-    onOpenTripPlanner: () -> Unit,
-    onCancelMapPick: () -> Unit,
-    onConfirmMapPick: (Double, Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sagarColors = LocalSagarColors.current
@@ -143,7 +124,7 @@ fun ExploreScreen(
     val scope = rememberCoroutineScope()
     val mapController = remember { SagarMapController() }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val peekHeight = if (mapPickTarget != null) 0.dp else (screenHeight * 0.43f).coerceIn(330.dp, 385.dp)
+    val peekHeight = (screenHeight * 0.43f).coerceIn(330.dp, 385.dp)
 
     val sheetState = rememberStandardBottomSheetState(
         initialValue = SheetValue.PartiallyExpanded,
@@ -151,10 +132,8 @@ fun ExploreScreen(
     )
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
 
-    LaunchedEffect(inspectingRoute?.id, mapPickTarget) {
-        if (mapPickTarget != null) {
-            sheetState.hide()
-        } else if (sheetState.currentValue == SheetValue.Hidden) {
+    LaunchedEffect(inspectingRoute?.id) {
+        if (sheetState.currentValue == SheetValue.Hidden) {
             sheetState.partialExpand()
         }
     }
@@ -230,8 +209,6 @@ fun ExploreScreen(
                         FleetBrowseSheetContent(
                             routes = routes,
                             filteredRoutes = filteredRoutes,
-                            nearbyPlans = nearbyPlans,
-                            plannerOrigin = plannerOrigin,
                             selectedRouteId = selectedRoute?.id,
                             exploreSheetTab = exploreSheetTab,
                             routeSearchQuery = routeSearchQuery,
@@ -240,8 +217,7 @@ fun ExploreScreen(
                             onSearchChange = onSearchChange,
                             onFilterSelect = onFilterSelect,
                             onOpenRouteInspector = onOpenRouteInspector,
-                            onToggleFavorite = onToggleFavorite,
-                            onOpenTripPlanner = onOpenTripPlanner
+                            onToggleFavorite = onToggleFavorite
                         )
                     }
                 }
@@ -254,9 +230,7 @@ fun ExploreScreen(
                 routes = routes,
                 selectedRoute = selectedRoute,
                 selectedStop = selectedStop,
-                activeTripPreview = activeTripPreview,
                 showAllBuses = showAllBuses,
-                pickModeActive = mapPickTarget != null,
                 mapStyle = mapStyle,
                 controller = mapController,
                 onMapReady = onMapReady,
@@ -264,7 +238,6 @@ fun ExploreScreen(
                 onSelectStopByIndex = { idx ->
                     selectedRoute?.stops?.getOrNull(idx)?.let(onSelectStop)
                 },
-                onMapPicked = onConfirmMapPick,
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -387,126 +360,6 @@ fun ExploreScreen(
                         isLive = isLiveConnected
                     )
                 }
-
-                // Map Coordinate Pick Banner
-                AnimatedVisibility(
-                    visible = mapPickTarget != null,
-                    enter = fadeIn() + slideInVertically(),
-                    exit = fadeOut() + slideOutVertically()
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        shadowElevation = 8.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Place,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = if (mapPickTarget == MapPickTarget.NEARBY_ORIGIN) {
-                                        "Tap anywhere on map to set starting point"
-                                    } else {
-                                        "Tap anywhere on map to pick destination"
-                                    },
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
-                            TextButton(onClick = onCancelMapPick) {
-                                Text(
-                                    text = "Cancel",
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Active Trip Preview Banner
-                AnimatedVisibility(
-                    visible = activeTripPreview != null && mapPickTarget == null,
-                    enter = fadeIn() + slideInVertically(),
-                    exit = fadeOut() + slideOutVertically()
-                ) {
-                    activeTripPreview?.let { trip ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = sagarColors.glassSurface,
-                            border = BorderStroke(1.dp, sagarColors.warningAmber.copy(alpha = 0.55f)),
-                            shadowElevation = 6.dp
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                                        contentDescription = null,
-                                        tint = sagarColors.warningAmber,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "${trip.route.routeCode} · ${trip.boardLabel} → ${trip.dropLabel}",
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        val walkText = if (trip.walkToBoardKm > 0) {
-                                            "Walk ${trip.walkToBoardMin} min (${TripPlanner.formatDistanceKm(trip.walkToBoardKm)}) · Total ~${trip.totalMin} min"
-                                        } else {
-                                            val legLabel = if (trip.useAutoAfterDrop) "Auto ${trip.autoFromDropMin} min" else "Walk ${trip.walkFromDropMin} min"
-                                            "$legLabel (${TripPlanner.formatDistanceKm(trip.walkFromDropKm)}) · Total ~${trip.totalMin} min"
-                                        }
-                                        Text(
-                                            text = walkText,
-                                            style = MaterialTheme.typography.bodySmall.tabular(),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                IconButton(
-                                    onClick = onClearTripPreview,
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Clear preview",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             }
 
             // 3. Right-hand Map Tool Controls positioned cleanly above Sheet Peek
@@ -612,8 +465,6 @@ fun ExploreScreen(
 private fun FleetBrowseSheetContent(
     routes: List<BusRoute>,
     filteredRoutes: List<BusRoute>,
-    nearbyPlans: List<PlannedTrip>,
-    plannerOrigin: OriginPoint,
     selectedRouteId: String?,
     exploreSheetTab: ExploreSheetTab,
     routeSearchQuery: String,
@@ -622,14 +473,12 @@ private fun FleetBrowseSheetContent(
     onSearchChange: (String) -> Unit,
     onFilterSelect: (RouteFilter) -> Unit,
     onOpenRouteInspector: (String) -> Unit,
-    onToggleFavorite: (String) -> Unit,
-    onOpenTripPlanner: () -> Unit
+    onToggleFavorite: (String) -> Unit
 ) {
     val sagarColors = LocalSagarColors.current
     val tabOptions = remember {
         listOf(
             ExploreSheetTab.ROUTES to "Routes",
-            ExploreSheetTab.NEARBY to "Nearby",
             ExploreSheetTab.LIVE to "Live",
             ExploreSheetTab.PINNED to "Pinned"
         )
@@ -659,18 +508,6 @@ private fun FleetBrowseSheetContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Surface(
-                    onClick = onOpenTripPlanner,
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = "Plan Trip →",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                    )
-                }
             }
 
             AnimatedSlidingSegmentedBar(
@@ -682,98 +519,7 @@ private fun FleetBrowseSheetContent(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        if (exploreSheetTab == ExploreSheetTab.NEARBY) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item(key = "nearby_banner") {
-                    Surface(
-                        onClick = onOpenTripPlanner,
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Near ${plannerOrigin.label}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Tap to switch origin or plan return dispersal",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text(
-                                text = "Change",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-
-                items(nearbyPlans.take(10), key = { it.id }) { plan ->
-                    Surface(
-                        onClick = { onOpenRouteInspector(plan.route.id) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            RouteNumberPill(
-                                routeNumber = plan.route.routeNumber,
-                                isSelected = plan.route.id == selectedRouteId
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Board at ${plan.boardLabel}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${plan.route.title} · ${plan.scheduledTime}",
-                                    style = MaterialTheme.typography.bodySmall.tabular(),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = sagarColors.warningAmberSoft
-                            ) {
-                                Text(
-                                    text = "${plan.walkToBoardMin} min walk",
-                                    style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.Bold),
-                                    color = sagarColors.warningAmber,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
                 OutlinedTextField(
                     value = routeSearchQuery,
                     onValueChange = onSearchChange,
@@ -940,7 +686,6 @@ private fun FleetBrowseSheetContent(
                             }
                         }
                     }
-                }
             }
         }
     }

@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.AltRoute
-import androidx.compose.material.icons.automirrored.rounded.AltRoute
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.rounded.Explore
@@ -61,7 +59,6 @@ import xyz.sagartracker.app.ui.components.SagarBrandLogoBadge
 import xyz.sagartracker.app.ui.screens.auth.LoginScreen
 import xyz.sagartracker.app.ui.screens.explore.ExploreScreen
 import xyz.sagartracker.app.ui.screens.hub.FleetHubScreen
-import xyz.sagartracker.app.ui.screens.planner.TripPlannerScreen
 import xyz.sagartracker.app.ui.theme.LocalSagarColors
 import xyz.sagartracker.app.ui.theme.SagarTrackerTheme
 
@@ -73,7 +70,6 @@ private data class NavTabMeta(
 
 private val mainTabs = listOf(
     NavTabMeta(MainTab.EXPLORE, Icons.Rounded.Explore, Icons.Outlined.Explore),
-    NavTabMeta(MainTab.PLAN_TRIP, Icons.AutoMirrored.Rounded.AltRoute, Icons.AutoMirrored.Outlined.AltRoute),
     NavTabMeta(MainTab.HUB, Icons.Rounded.GridView, Icons.Outlined.GridView),
 )
 
@@ -136,9 +132,8 @@ private fun MainShell(
     viewModel: SagarFleetViewModel,
     onSignOut: () -> Unit,
 ) {
-    BackHandler(enabled = uiState.mapPickTarget != null || uiState.inspectingRouteId != null || uiState.activeTab != MainTab.EXPLORE) {
+    BackHandler(enabled = uiState.inspectingRouteId != null || uiState.activeTab != MainTab.EXPLORE) {
         when {
-            uiState.mapPickTarget != null -> viewModel.cancelMapPick()
             uiState.inspectingRouteId != null && uiState.activeTab == MainTab.EXPLORE -> viewModel.closeRouteInspector()
             else -> viewModel.selectTab(MainTab.EXPLORE)
         }
@@ -191,13 +186,9 @@ private fun MainShell(
                     MainTab.EXPLORE -> ExploreScreen(
                         routes = uiState.routes,
                         filteredRoutes = uiState.filteredRoutes,
-                        nearbyPlans = uiState.nearbyBusPlans,
-                        plannerOrigin = uiState.plannerOrigin,
                         selectedRoute = uiState.selectedRoute,
                         inspectingRoute = uiState.inspectingRoute,
                         selectedStop = uiState.selectedStop,
-                        activeTripPreview = uiState.activeTripPreview,
-                        mapPickTarget = uiState.mapPickTarget,
                         exploreSheetTab = uiState.exploreSheetTab,
                         routeSearchQuery = uiState.routeSearchQuery,
                         activeRouteFilter = uiState.activeRouteFilter,
@@ -221,33 +212,6 @@ private fun MainShell(
                         onCloseRouteInspector = viewModel::closeRouteInspector,
                         onToggleFavorite = viewModel::toggleFavorite,
                         onSelectStop = viewModel::selectStop,
-                        onClearTripPreview = viewModel::clearTripPreview,
-                        onOpenTripPlanner = { viewModel.selectTab(MainTab.PLAN_TRIP) },
-                        onCancelMapPick = viewModel::cancelMapPick,
-                        onConfirmMapPick = viewModel::confirmMapPickedLocation,
-                    )
-
-                    MainTab.PLAN_TRIP -> TripPlannerScreen(
-                        plannerMode = uiState.plannerMode,
-                        plannerOrigin = uiState.plannerOrigin,
-                        isLocatingGps = uiState.isLocatingGps,
-                        locationStatusNote = uiState.locationStatusNote,
-                        nearbyPlans = uiState.nearbyBusPlans,
-                        dispersalQuery = uiState.dispersalQuery,
-                        dispersalDestination = uiState.dispersalDestination,
-                        placeSuggestions = uiState.placeSuggestions,
-                        dispersalPlans = uiState.dispersalPlans,
-                        themeMode = uiState.themeMode,
-                        onToggleTheme = viewModel::toggleThemeMode,
-                        onSelectMode = viewModel::selectPlannerMode,
-                        onSetOrigin = viewModel::setPlannerOrigin,
-                        onSetLocatingGps = viewModel::setLocatingGps,
-                        onDispersalQueryChange = viewModel::updateDispersalQuery,
-                        onSelectDispersalDestination = viewModel::selectDispersalDestination,
-                        onClearDispersalDestination = viewModel::clearDispersalDestination,
-                        onStartMapPick = viewModel::startMapPick,
-                        onPreviewTripOnMap = viewModel::previewTripOnMap,
-                        onTrackRouteLive = viewModel::selectRouteAndTrack,
                     )
 
                     MainTab.HUB -> FleetHubScreen(
@@ -286,7 +250,7 @@ private fun MainShell(
         }
 
         // Floating Pill Navigation Dock (Phone/Compact)
-        if (!useRail && uiState.mapPickTarget == null) {
+        if (!useRail) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

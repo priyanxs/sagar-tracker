@@ -38,10 +38,8 @@ import org.json.JSONObject
 import xyz.sagartracker.app.data.BusRoute
 import xyz.sagartracker.app.data.MapRegionPreset
 import xyz.sagartracker.app.data.MapStyle
-import xyz.sagartracker.app.data.PlannedTrip
 import xyz.sagartracker.app.data.RouteStop
 import xyz.sagartracker.app.data.SagarApiClient
-import xyz.sagartracker.app.data.TripPlannerMode
 import xyz.sagartracker.app.ui.theme.LocalSagarColors
 
 @Serializable
@@ -71,25 +69,12 @@ private data class JsSelectedRoute(
 )
 
 @Serializable
-private data class JsTripOverlay(
-    val mode: String,
-    val walkStartLat: Double,
-    val walkStartLng: Double,
-    val walkStartLabel: String,
-    val walkEndLat: Double,
-    val walkEndLng: Double,
-    val walkEndLabel: String
-)
-
-@Serializable
 private data class JsMapStatePayload(
     val isDark: Boolean,
     val mapStyle: String,
     val showAllBuses: Boolean,
-    val pickMode: Boolean,
     val selectedStopIndex: Int,
     val selectedRoute: JsSelectedRoute?,
-    val tripOverlay: JsTripOverlay?,
     val fleet: List<JsFleetItem>
 )
 
@@ -157,15 +142,12 @@ fun SagarLiveMap(
     routes: List<BusRoute>,
     selectedRoute: BusRoute?,
     selectedStop: RouteStop?,
-    activeTripPreview: PlannedTrip?,
     showAllBuses: Boolean,
-    pickModeActive: Boolean,
     mapStyle: MapStyle,
     controller: SagarMapController,
     onMapReady: () -> Unit,
     onSelectRouteById: (String) -> Unit,
     onSelectStopByIndex: (Int) -> Unit,
-    onMapPicked: (Double, Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sagarColors = LocalSagarColors.current
@@ -194,7 +176,6 @@ fun SagarLiveMap(
     val latestOnMapReady by rememberUpdatedState(onMapReady)
     val latestOnSelectRoute by rememberUpdatedState(onSelectRouteById)
     val latestOnSelectStop by rememberUpdatedState(onSelectStopByIndex)
-    val latestOnMapPicked by rememberUpdatedState(onMapPicked)
 
     val webView = remember(context) {
         if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -250,11 +231,6 @@ fun SagarLiveMap(
                     }
 
                     @JavascriptInterface
-                    fun onMapPicked(lat: Double, lng: Double) {
-                        mainHandler.post { latestOnMapPicked(lat, lng) }
-                    }
-
-                    @JavascriptInterface
                     fun onFetchResult(reqId: Int, status: Int, body: String) {
                         SagarApiClient.onWebFetchResult(reqId, status, body)
                     }
@@ -293,9 +269,7 @@ fun SagarLiveMap(
         routes,
         selectedRoute,
         selectedStop,
-        activeTripPreview,
         showAllBuses,
-        pickModeActive,
         mapStyle,
         sagarColors.isDark
     ) {
@@ -304,35 +278,11 @@ fun SagarLiveMap(
         } else {
             -1
         }
-        val tripOverlay = activeTripPreview?.let { trip ->
-            if (trip.mode == TripPlannerMode.NEARBY) {
-                JsTripOverlay(
-                    mode = "NEARBY",
-                    walkStartLat = trip.originLat,
-                    walkStartLng = trip.originLng,
-                    walkStartLabel = "You (${trip.originLabel})",
-                    walkEndLat = trip.boardLat,
-                    walkEndLng = trip.boardLng,
-                    walkEndLabel = "Board: ${trip.boardLabel}"
-                )
-            } else {
-                JsTripOverlay(
-                    mode = "DISPERSAL",
-                    walkStartLat = trip.dropLat,
-                    walkStartLng = trip.dropLng,
-                    walkStartLabel = "Drop: ${trip.dropLabel}",
-                    walkEndLat = trip.destinationLat,
-                    walkEndLng = trip.destinationLng,
-                    walkEndLabel = trip.destinationLabel
-                )
-            }
-        }
 
         val payload = JsMapStatePayload(
             isDark = sagarColors.isDark,
             mapStyle = mapStyle.name,
             showAllBuses = showAllBuses,
-            pickMode = pickModeActive,
             selectedStopIndex = stopIdx,
             selectedRoute = selectedRoute?.let { r ->
                 JsSelectedRoute(
@@ -348,7 +298,6 @@ fun SagarLiveMap(
                     polyline = r.geometryPolyline.map { listOf(it.lat, it.lng) }
                 )
             },
-            tripOverlay = tripOverlay,
             fleet = routes.map { r ->
                 JsFleetItem(
                     id = r.id,
@@ -374,7 +323,7 @@ fun SagarLiveMap(
     }
 
     LaunchedEffect(mapReady, selectedStop?.id) {
-        if (mapReady && selectedStop != null && activeTripPreview == null) {
+        if (mapReady && selectedStop != null) {
             controller.focusStop(selectedStop.lat, selectedStop.lng)
         }
     }

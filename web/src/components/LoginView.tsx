@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   ArrowRight,
+  Bus,
   Check,
   Eye,
   EyeOff,
@@ -517,12 +518,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
             {/* Brand bar */}
             <div className="st-rise flex items-center gap-3" style={rise(60)}>
-              <span className="st-brand-badge flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[13px]">
-                <img
-                  src="/logo.png"
-                  alt="Sagar Tracker logo"
-                  className="h-full w-full object-cover"
-                />
+              <span className="st-brand-badge flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px]">
+                <Bus size={19} strokeWidth={2.2} />
               </span>
               <div className="min-w-0">
                 <div className="font-display text-[15.5px] font-bold tracking-tight">

@@ -923,39 +923,6 @@ html.light .st-progress::after {
   display: none !important;
 }
 
-/* Trip planner custom destination & origin markers on map */
-.st-trip-pin {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-family: "Inter", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  transform: translate(-50%, -120%);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
-}
-
-.st-trip-pin.is-origin {
-  background: #06c167;
-  color: #000000;
-  border: 2px solid #ffffff;
-}
-
-.st-trip-pin.is-dest {
-  background: #f59e0b;
-  color: #000000;
-  border: 2px solid #ffffff;
-}
-
-.st-trip-pin.is-stop-highlight {
-  background: #3b82f6;
-  color: #ffffff;
-  border: 2px solid #ffffff;
-}
-
 /* Smooth animated expand/collapse grid helper (used for stops dropdowns & fleet panels) */
 .st-collapse-grid {
   display: grid;

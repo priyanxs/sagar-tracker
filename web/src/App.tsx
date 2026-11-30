@@ -13,7 +13,6 @@ import { LoginView } from './components/LoginView';
 import { MpBusMap } from './components/MpBusMap';
 import { TopBar } from './components/TopBar';
 import { TransitSheet, type MobileSheetMode } from './components/TransitSheet';
-import type { PlannerSubMode } from './components/TripPlannerPanel';
 import {
   CAMPUS,
   fetchLiveFleet,
@@ -31,8 +30,6 @@ import type {
   MapLayerMode,
   MapRegionMode,
   MpCityHub,
-  PlaceCandidate,
-  PlannedTrip,
   RouteGeometry,
   RouteWithTelemetry,
   ThemeMode,
@@ -122,18 +119,6 @@ export const App: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncLabel, setLastSyncLabel] = useState('Now');
   const [userPosition, setUserPosition] = useState<{ lat: number; lng: number } | null>(null);
-  const [pickedOrigin, setPickedOrigin] = useState<{
-    lat: number;
-    lng: number;
-    label: string;
-  } | null>(null);
-  const [dispersalDestination, setDispersalDestination] = useState<PlaceCandidate | null>(null);
-  const [activeTripPlan, setActiveTripPlan] = useState<PlannedTrip | null>(null);
-  const [mapPickMode, setMapPickMode] = useState<'ORIGIN' | 'DEST' | null>(null);
-  const [plannerSignal, setPlannerSignal] = useState<{
-    subMode: PlannerSubMode;
-    seq: number;
-  } | null>(null);
   const [justSignedIn, setJustSignedIn] = useState(false);
   const [mobileSheetMode, setMobileSheetMode] = useState<MobileSheetMode>('half');
   const [isDesktop, setIsDesktop] = useState(
@@ -317,8 +302,6 @@ export const App: React.FC = () => {
     setSession(null);
     setSelectedRouteId(null);
     setSelectedStop(null);
-    setActiveTripPlan(null);
-    setMapPickMode(null);
     try {
       localStorage.removeItem(SESSION_KEY);
       const url = new URL(window.location.href);
@@ -332,9 +315,6 @@ export const App: React.FC = () => {
   const handleSelectRoute = useCallback((routeId: string | null) => {
     setSelectedRouteId(routeId);
     setSelectedStop(null);
-    if (!routeId) {
-      setActiveTripPlan(null);
-    }
   }, []);
 
   const handleSelectStop = useCallback((stop: BusStop) => {
@@ -350,7 +330,6 @@ export const App: React.FC = () => {
   const handleSelectStopFromSearch = useCallback((routeId: string, stop: BusStop) => {
     setSelectedRouteId(routeId);
     setSelectedStop(stop);
-    setActiveTripPlan(null);
     setFocusCoordSignal((prev) => ({
       lat: stop.lat,
       lng: stop.lng,
@@ -365,14 +344,12 @@ export const App: React.FC = () => {
     if (mode === 'MP') {
       setSelectedRouteId(null);
       setSelectedStop(null);
-      setActiveTripPlan(null);
     }
   }, []);
 
   const handleSelectMpCity = useCallback((hub: MpCityHub) => {
     setSelectedRouteId(null);
     setSelectedStop(null);
-    setActiveTripPlan(null);
     setFocusCoordSignal((prev) => ({
       lat: hub.lat,
       lng: hub.lng,
@@ -454,7 +431,6 @@ export const App: React.FC = () => {
       (pos) => {
         const nextPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setUserPosition(nextPos);
-        setPickedOrigin(null);
         setFocusCoordSignal((prev) => ({
           ...nextPos,
           zoom: 15,
@@ -464,85 +440,11 @@ export const App: React.FC = () => {
       },
       () => {
         handleSelectRegion('CAMPUS');
-        showToast('GPS blocked · pick an area or tap the map');
+        showToast('Centered on SISTec GN Campus');
       },
       { enableHighAccuracy: true, timeout: 5000 }
     );
   }, [handleSelectRegion, showToast]);
-
-  const handleSelectDispersalPlace = useCallback(
-    (place: PlaceCandidate) => {
-      setSelectedRouteId(null);
-      setSelectedStop(null);
-      setActiveTripPlan(null);
-      setDispersalDestination(place);
-      setPlannerSignal((prev) => ({ subMode: 'DISPERSAL', seq: (prev?.seq ?? 0) + 1 }));
-      setFocusCoordSignal((prev) => ({
-        lat: place.lat,
-        lng: place.lng,
-        zoom: 14,
-        seq: (prev?.seq ?? 0) + 1,
-      }));
-      showToast(`Showing dispersal buses near ${place.name}`, 'live');
-    },
-    [showToast]
-  );
-
-  const handleMapPickCoord = useCallback(
-    (coord: { lat: number; lng: number }) => {
-      if (mapPickMode === 'ORIGIN') {
-        setPickedOrigin({
-          lat: coord.lat,
-          lng: coord.lng,
-          label: 'Selected Map Point',
-        });
-        setPlannerSignal((prev) => ({ subMode: 'NEARBY', seq: (prev?.seq ?? 0) + 1 }));
-        showToast('Finding buses near selected point', 'live');
-      } else if (mapPickMode === 'DEST') {
-        const customPlace: PlaceCandidate = {
-          id: `pin-${Date.now()}`,
-          name: `Pinned Destination (${coord.lat.toFixed(3)}, ${coord.lng.toFixed(3)})`,
-          subtitle: 'Custom map pin · Bhopal',
-          lat: coord.lat,
-          lng: coord.lng,
-          kind: 'custom',
-        };
-        setDispersalDestination(customPlace);
-        setPlannerSignal((prev) => ({ subMode: 'DISPERSAL', seq: (prev?.seq ?? 0) + 1 }));
-        showToast('Finding dispersal buses near pinned destination', 'live');
-      }
-      setMapPickMode(null);
-    },
-    [mapPickMode, showToast]
-  );
-
-  const handleSelectTripPlan = useCallback(
-    (trip: PlannedTrip) => {
-      setActiveTripPlan(trip);
-      showToast(
-        trip.mode === 'TO_CAMPUS'
-          ? `Walk ${trip.walkToBoardMin} min to ${trip.boardLabel}`
-          : `Get off at ${trip.dropLabel} · ${trip.walkFromDropMin} min walk`,
-        'live'
-      );
-    },
-    [showToast]
-  );
-
-  const handleViewTripRoute = useCallback(
-    (trip: PlannedTrip) => {
-      setActiveTripPlan(trip);
-      setSelectedRouteId(trip.route.id);
-      if (trip.boardStop) {
-        setSelectedStop(trip.boardStop);
-      } else if (trip.dropStop) {
-        setSelectedStop(trip.dropStop);
-      } else {
-        setSelectedStop(null);
-      }
-    },
-    []
-  );
 
   // Global keyboard shortcuts when authenticated
   useEffect(() => {
@@ -557,14 +459,10 @@ export const App: React.FC = () => {
       if (isEditable || e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === 'Escape') {
-        if (mapPickMode) {
-          setMapPickMode(null);
-        } else if (selectedStop) {
+        if (selectedStop) {
           setSelectedStop(null);
         } else if (selectedRouteId) {
           setSelectedRouteId(null);
-        } else if (activeTripPlan) {
-          setActiveTripPlan(null);
         }
       } else if (e.key === 't' || e.key === 'T') {
         handleToggleTheme();
@@ -577,8 +475,6 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     session,
-    mapPickMode,
-    activeTripPlan,
     selectedStop,
     selectedRouteId,
     activeRegion,
@@ -604,8 +500,6 @@ export const App: React.FC = () => {
         selectedRoute={selectedRoute}
         selectedStop={selectedStop}
         routeGeometry={routeGeometry}
-        activeTripPlan={activeTripPlan}
-        mapPickMode={mapPickMode}
         showAllBuses={showAllBuses}
         mapLayer={mapLayer}
         theme={theme}
@@ -616,7 +510,6 @@ export const App: React.FC = () => {
         introZoom={justSignedIn}
         onSelectRoute={(id) => handleSelectRoute(id)}
         onSelectStop={handleSelectStop}
-        onMapPickCoord={handleMapPickCoord}
       />
 
       {/* Top Floating Liquid Glass Navigation */}
@@ -633,35 +526,8 @@ export const App: React.FC = () => {
         onSelectRoute={(id) => handleSelectRoute(id)}
         onSelectStopFromSearch={handleSelectStopFromSearch}
         onSelectMpCity={handleSelectMpCity}
-        onSelectDispersalPlace={handleSelectDispersalPlace}
         onSignOut={handleSignOut}
       />
-
-      {/* Active Map Pick Instruction Pill */}
-      {mapPickMode && (
-        <div className="liquid-glass st-pop-in fixed left-1/2 top-[62px] z-40 flex max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold shadow-lg">
-          <span
-            className="animate-live-dot h-2 w-2 shrink-0 rounded-full"
-            style={{
-              background:
-                mapPickMode === 'ORIGIN' ? 'var(--accent-live)' : 'var(--accent-warn)',
-            }}
-          />
-          <span className="truncate">
-            {mapPickMode === 'ORIGIN'
-              ? 'Tap map to check nearby buses'
-              : 'Tap map to set dispersal destination'}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMapPickMode(null)}
-            className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"
-            style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)' }}
-          >
-            Cancel
-          </button>
-        </div>
-      )}
 
       {/* Left Floating Drawer (Desktop) / Bottom Sheet (Mobile) */}
       <TransitSheet
@@ -672,12 +538,6 @@ export const App: React.FC = () => {
         favoriteIds={favoriteIds}
         lastSyncLabel={lastSyncLabel}
         activeRegion={activeRegion}
-        userPosition={userPosition}
-        pickedOrigin={pickedOrigin}
-        dispersalDestination={dispersalDestination}
-        activeTripPlan={activeTripPlan}
-        mapPickMode={mapPickMode}
-        plannerSignal={plannerSignal}
         onSelectRegion={handleSelectRegion}
         onSelectRoute={handleSelectRoute}
         onSelectStop={handleSelectStop}
@@ -686,25 +546,6 @@ export const App: React.FC = () => {
         onShareRoute={handleShareRoute}
         onCopyText={handleCopyText}
         onMobileModeChange={setMobileSheetMode}
-        onChangeDispersalDestination={(place) => {
-          setDispersalDestination(place);
-          if (!place) setActiveTripPlan(null);
-        }}
-        onSelectTripPlan={handleSelectTripPlan}
-        onViewTripRoute={handleViewTripRoute}
-        onRequestGps={handleLocateMe}
-        onSetQuickOrigin={(origin) => {
-          setPickedOrigin(origin);
-          setActiveTripPlan(null);
-          setFocusCoordSignal((prev) => ({
-            lat: origin.lat,
-            lng: origin.lng,
-            zoom: 14,
-            seq: (prev?.seq ?? 0) + 1,
-          }));
-          showToast(`Showing nearby buses around ${origin.label}`, 'live');
-        }}
-        onToggleMapPick={setMapPickMode}
       />
 
       {/* Floating Liquid-Glass Toast */}

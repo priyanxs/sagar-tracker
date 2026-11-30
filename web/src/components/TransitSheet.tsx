@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Compass,
   Copy,
   Crosshair,
   ExternalLink,
@@ -30,19 +29,16 @@ import {
   computeRouteDistanceKm,
   haversineKm,
 } from '../data/sagarService';
-import { TripPlannerPanel, type PlannerSubMode } from './TripPlannerPanel';
 import type {
   BusStop,
   MapRegionMode,
-  PlaceCandidate,
-  PlannedTrip,
   RouteGeometry,
   RouteWithTelemetry,
 } from '../types/transit';
 
 export type MobileSheetMode = 'peek' | 'half' | 'full';
 
-type SheetTab = 'ROUTES' | 'PLANNER' | 'LIVE' | 'HELPDESK';
+type SheetTab = 'ROUTES' | 'LIVE' | 'HELPDESK';
 type AreaFilter =
   | 'ALL'
   | 'PINNED'
@@ -61,12 +57,6 @@ interface TransitSheetProps {
   favoriteIds: string[];
   lastSyncLabel: string;
   activeRegion?: MapRegionMode;
-  userPosition: { lat: number; lng: number } | null;
-  pickedOrigin: { lat: number; lng: number; label: string } | null;
-  dispersalDestination: PlaceCandidate | null;
-  activeTripPlan: PlannedTrip | null;
-  mapPickMode: 'ORIGIN' | 'DEST' | null;
-  plannerSignal?: { subMode: PlannerSubMode; seq: number } | null;
   onSelectRegion?: (region: MapRegionMode) => void;
   onSelectRoute: (routeId: string | null) => void;
   onSelectStop: (stop: BusStop) => void;
@@ -75,12 +65,6 @@ interface TransitSheetProps {
   onShareRoute: (route: RouteWithTelemetry) => void;
   onCopyText: (label: string, text: string) => void;
   onMobileModeChange?: (mode: MobileSheetMode) => void;
-  onChangeDispersalDestination: (place: PlaceCandidate | null) => void;
-  onSelectTripPlan: (trip: PlannedTrip) => void;
-  onViewTripRoute: (trip: PlannedTrip) => void;
-  onRequestGps: () => void;
-  onSetQuickOrigin: (origin: { lat: number; lng: number; label: string }) => void;
-  onToggleMapPick: (mode: 'ORIGIN' | 'DEST' | null) => void;
 }
 
 const AREA_FILTERS: { id: AreaFilter; label: string }[] = [
@@ -102,12 +86,6 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   favoriteIds,
   lastSyncLabel,
   activeRegion,
-  userPosition,
-  pickedOrigin,
-  dispersalDestination,
-  activeTripPlan,
-  mapPickMode,
-  plannerSignal,
   onSelectRegion,
   onSelectRoute,
   onSelectStop,
@@ -116,15 +94,8 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   onShareRoute,
   onCopyText,
   onMobileModeChange,
-  onChangeDispersalDestination,
-  onSelectTripPlan,
-  onViewTripRoute,
-  onRequestGps,
-  onSetQuickOrigin,
-  onToggleMapPick,
 }) => {
   const [activeTab, setActiveTab] = useState<SheetTab>('ROUTES');
-  const [plannerSubMode, setPlannerSubMode] = useState<PlannerSubMode>('NEARBY');
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('ALL');
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [mobileMode, setMobileMode] = useState<MobileSheetMode>('half');
@@ -149,15 +120,6 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
-
-  useEffect(() => {
-    if (!plannerSignal) return;
-    setActiveTab('PLANNER');
-    setPlannerSubMode(plannerSignal.subMode);
-    if (!isDesktop && mobileMode === 'peek') {
-      setMobileMode('half');
-    }
-  }, [plannerSignal, isDesktop]);
 
   useEffect(() => {
     onMobileModeChange?.(mobileMode);
@@ -1008,28 +970,35 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTab('PLANNER');
-                  setPlannerSubMode('NEARBY');
+                  setActiveTab('LIVE');
+                  setAreaFilter('LIVE');
                 }}
                 className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
                 style={{
                   background:
-                    activeTab === 'PLANNER' ? 'rgba(59, 130, 246, 0.14)' : 'var(--input-bg)',
+                    activeTab === 'LIVE' && areaFilter === 'LIVE'
+                      ? 'rgba(59, 130, 246, 0.14)'
+                      : 'var(--input-bg)',
                   border: `1px solid ${
-                    activeTab === 'PLANNER' ? 'rgba(59, 130, 246, 0.36)' : 'var(--glass-border)'
+                    activeTab === 'LIVE' && areaFilter === 'LIVE'
+                      ? 'rgba(59, 130, 246, 0.36)'
+                      : 'var(--glass-border)'
                   }`,
-                  transform: activeTab === 'PLANNER' ? 'translateY(-1px)' : 'none',
+                  transform: activeTab === 'LIVE' && areaFilter === 'LIVE' ? 'translateY(-1px)' : 'none',
                 }}
               >
                 <div>
                   <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                    Nearby
+                    Live GPS
                   </div>
-                  <div className="font-mono-num text-xs font-bold" style={{ color: 'var(--accent-campus)' }}>
-                    Trip
+                  <div className="font-mono-num text-sm font-bold tabular" style={{ color: 'var(--accent-campus)' }}>
+                    {liveCount}
                   </div>
                 </div>
-                <Compass size={13} style={{ color: 'var(--accent-campus)' }} />
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: 'var(--accent-campus)' }}
+                />
               </button>
 
               <button
@@ -1062,7 +1031,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
             {/* Animated Segmented Fleet Tabs with sliding thumb */}
             <div
-              className="relative mt-2.5 grid grid-cols-4 rounded-xl p-1"
+              className="relative mt-2.5 grid grid-cols-3 rounded-xl p-1"
               style={{
                 background: 'var(--input-bg)',
                 border: '1px solid var(--glass-border)',
@@ -1072,21 +1041,19 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 aria-hidden="true"
                 className="pointer-events-none absolute bottom-1 top-1 left-1 rounded-lg shadow-sm"
                 style={{
-                  width: 'calc((100% - 8px) / 4)',
+                  width: 'calc((100% - 8px) / 3)',
                   background: 'var(--cta-bg)',
                   transform: `translateX(${
-                    (['ROUTES', 'PLANNER', 'LIVE', 'HELPDESK'] as SheetTab[]).indexOf(activeTab) *
-                    100
+                    (['ROUTES', 'LIVE', 'HELPDESK'] as SheetTab[]).indexOf(activeTab) * 100
                   }%)`,
                   transition: 'transform 280ms cubic-bezier(0.22, 1.12, 0.36, 1)',
                 }}
               />
               {(
                 [
-                  { id: 'ROUTES', label: `Routes` },
-                  { id: 'PLANNER', label: `Nearby` },
+                  { id: 'ROUTES', label: `All Routes` },
                   { id: 'LIVE', label: `Live (${liveCount})` },
-                  { id: 'HELPDESK', label: 'Help' },
+                  { id: 'HELPDESK', label: 'Helpdesk' },
                 ] as { id: SheetTab; label: string }[]
               ).map((tab) => {
                 const active = activeTab === tab.id;
@@ -1137,7 +1104,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               </div>
             </div>
 
-            {/* Area filter pills (smoothly collapses on Nearby / Helpdesk) */}
+            {/* Area filter pills (smoothly collapses on Helpdesk) */}
             <div
               className={`st-collapse-grid ${
                 activeTab === 'ROUTES' || activeTab === 'LIVE' ? 'is-open' : ''
@@ -1170,38 +1137,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
           </div>
 
           {/* Tab Content */}
-          {activeTab === 'PLANNER' ? (
-            <TripPlannerPanel
-              routes={routes}
-              userPosition={userPosition}
-              pickedOrigin={pickedOrigin}
-              dispersalDestination={dispersalDestination}
-              activeTripPlan={activeTripPlan}
-              mapPickMode={mapPickMode}
-              initialSubMode={plannerSubMode}
-              onChangeDispersalDestination={onChangeDispersalDestination}
-              onSelectTripPlan={(trip) => {
-                onSelectTripPlan(trip);
-                if (!isDesktop && mobileMode === 'full') {
-                  setMobileMode('half');
-                }
-              }}
-              onViewTripRoute={(trip) => {
-                onViewTripRoute(trip);
-                if (!isDesktop && mobileMode === 'full') {
-                  setMobileMode('half');
-                }
-              }}
-              onRequestGps={onRequestGps}
-              onSetQuickOrigin={onSetQuickOrigin}
-              onToggleMapPick={(mode) => {
-                onToggleMapPick(mode);
-                if (mode && !isDesktop && mobileMode === 'full') {
-                  setMobileMode('peek');
-                }
-              }}
-            />
-          ) : activeTab === 'HELPDESK' ? (
+          {activeTab === 'HELPDESK' ? (
             <div key="tab-helpdesk" className="st-view-enter glass-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               {/* Live Advisories */}
               <div className="space-y-2">

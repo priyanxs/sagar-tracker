@@ -10,6 +10,5 @@ data object MainShellRoute
 
 enum class MainTab(val label: String) {
     EXPLORE("Explore"),
-    PLAN_TRIP("Plan Trip"),
     HUB("Fleet Hub")
 }

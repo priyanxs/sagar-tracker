@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bus,
   ChevronDown,
-  Compass,
   Globe,
   Layers,
   LogOut,
@@ -13,13 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import { MP_HUBS } from '../data/sagarService';
-import { BHOPAL_PLACES } from '../data/tripPlanner';
 import type {
   BusStop,
   MapLayerMode,
   MapRegionMode,
   MpCityHub,
-  PlaceCandidate,
   RouteWithTelemetry,
   ThemeMode,
   UserSession,
@@ -38,7 +36,6 @@ interface TopBarProps {
   onSelectRoute: (routeId: string) => void;
   onSelectStopFromSearch: (routeId: string, stop: BusStop) => void;
   onSelectMpCity: (hub: MpCityHub) => void;
-  onSelectDispersalPlace?: (place: PlaceCandidate) => void;
   onSignOut: () => void;
 }
 
@@ -61,7 +58,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSelectRoute,
   onSelectStopFromSearch,
   onSelectMpCity,
-  onSelectDispersalPlace,
   onSignOut,
 }) => {
   const [query, setQuery] = useState('');
@@ -132,13 +128,9 @@ export const TopBar: React.FC<TopBarProps> = ({
       if (matchedStops.length >= 6) break;
     }
 
-    const matchedPlaces = BHOPAL_PLACES.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q)
-    ).slice(0, 4);
-
     const matchedCities = MP_HUBS.filter((h) => h.name.toLowerCase().includes(q)).slice(0, 4);
 
-    return { matchedRoutes, matchedStops, matchedPlaces, matchedCities };
+    return { matchedRoutes, matchedStops, matchedCities };
   }, [query, routes]);
 
   const activeCount = useMemo(
@@ -154,15 +146,18 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => onSelectRegion('BHOPAL')}
-          className="liquid-glass st-press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2 sm:h-11 sm:gap-2.5 sm:px-3"
+          className="liquid-glass st-press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 sm:h-11 sm:gap-2.5 sm:px-3"
           title="Center Bhopal fleet"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full sm:h-7.5 sm:w-7.5">
-            <img
-              src="/logo.png"
-              alt="Sagar Tracker"
-              className="h-full w-full object-cover"
-            />
+          <span
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+            style={{
+              background: 'var(--accent-live-soft)',
+              color: 'var(--accent-live)',
+              border: '1px solid var(--accent-live-border)',
+            }}
+          >
+            <Bus size={14} strokeWidth={2.3} />
           </span>
           <span className="hidden font-display text-sm font-bold tracking-tight md:inline">
             Sagar Tracker
@@ -230,42 +225,12 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div className="liquid-glass st-pop-in glass-scroll fixed left-2.5 right-2.5 top-[58px] z-50 max-h-[60dvh] overflow-y-auto rounded-2xl p-2 sm:absolute sm:left-0 sm:right-0 sm:top-13 sm:max-h-[380px]">
               {searchResults.matchedRoutes.length === 0 &&
               searchResults.matchedStops.length === 0 &&
-              searchResults.matchedPlaces.length === 0 &&
               searchResults.matchedCities.length === 0 ? (
                 <div className="px-3 py-5 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                  No routes, stops, or Bhopal places match “{query}”.
+                  No routes, stops, or MP hubs match “{query}”.
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {onSelectDispersalPlace && searchResults.matchedPlaces.length > 0 && (
-                    <div>
-                      <div
-                        className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        Find Buses Near Destination (Dispersal)
-                      </div>
-                      {searchResults.matchedPlaces.map((place) => (
-                        <button
-                          key={place.id}
-                          type="button"
-                          onClick={() => {
-                            onSelectDispersalPlace(place);
-                            setSearchFocused(false);
-                          }}
-                          className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left text-xs transition-colors hover:bg-[var(--glass-bg-hover)] sm:py-2"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <Compass size={13} className="shrink-0" style={{ color: 'var(--accent-warn)' }} />
-                            <span className="truncate font-semibold">{place.name}</span>
-                          </div>
-                          <span className="shrink-0 text-[11px]" style={{ color: 'var(--accent-live)' }}>
-                            Plan trip →
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
 
                   {searchResults.matchedRoutes.length > 0 && (
                     <div>

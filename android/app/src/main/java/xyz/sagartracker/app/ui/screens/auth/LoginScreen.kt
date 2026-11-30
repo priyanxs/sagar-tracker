@@ -249,7 +249,7 @@ fun LoginScreen(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Track live campus buses, find nearby stops & plan dispersal routes.",
+                            text = "Track live campus buses, stops & Bhopal fleet corridors.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
