@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
+  ArrowUpDown,
   Bus,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Edit3,
@@ -34,7 +37,7 @@ import { AdminExcelImportModal } from './AdminExcelImportModal';
 import { AdminRouteModal } from './AdminRouteModal';
 import { MpBusMap } from './MpBusMap';
 import { CAMPUS, fetchRouteGeometry } from '../data/sagarService';
-import { exportRoutesToExcel } from '../utils/excelRoutes';
+import { downloadSampleRoutesExcel, exportRoutesToExcel } from '../utils/excelRoutes';
 import type {
   AdminSection,
   AdminSession,
@@ -75,6 +78,7 @@ interface AdminDashboardProps {
 }
 
 type FleetFilter = 'ALL' | 'MOVING' | 'LIVE' | 'INACTIVE' | 'NO_STOPS';
+type FleetSort = 'ROUTE_NO' | 'AREA' | 'MOVING_FIRST' | 'MOST_STOPS';
 type TelemetryFilter = 'ALL' | 'FRESH' | 'MOVING' | 'INACTIVE';
 
 const NAV_ITEMS: { id: AdminSection; label: string; icon: LucideIcon }[] = [
@@ -112,6 +116,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [section, setSection] = useState<AdminSection>('OVERVIEW');
   const [query, setQuery] = useState('');
   const [fleetFilter, setFleetFilter] = useState<FleetFilter>('ALL');
+  const [fleetSort, setFleetSort] = useState<FleetSort>('ROUTE_NO');
   const [telemetryFilter, setTelemetryFilter] = useState<TelemetryFilter>('ALL');
 
   // Embedded Overview map state
@@ -251,7 +256,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const qLower = query.trim().toLowerCase();
 
   const filteredRoutes = useMemo(() => {
-    return routes.filter((r) => {
+    const matched = routes.filter((r) => {
       if (fleetFilter === 'MOVING' && !r.isMoving) return false;
       if (fleetFilter === 'LIVE' && !r.isLive) return false;
       if (fleetFilter === 'INACTIVE' && r.isLive) return false;
@@ -268,7 +273,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         r.stops.some((s) => s.name.toLowerCase().includes(qLower))
       );
     });
-  }, [routes, fleetFilter, qLower]);
+    const list = [...matched];
+    if (fleetSort === 'AREA') {
+      list.sort((a, b) => a.area.localeCompare(b.area));
+    } else if (fleetSort === 'MOVING_FIRST') {
+      list.sort((a, b) => {
+        const score = (r: RouteWithTelemetry) => (r.isMoving ? 2 : r.isLive ? 1 : 0);
+        const diff = score(b) - score(a);
+        return diff !== 0 ? diff : a.shortNo.localeCompare(b.shortNo);
+      });
+    } else if (fleetSort === 'MOST_STOPS') {
+      list.sort((a, b) => b.stops.length - a.stops.length || a.shortNo.localeCompare(b.shortNo));
+    } else {
+      list.sort((a, b) => a.shortNo.localeCompare(b.shortNo, undefined, { numeric: true }));
+    }
+    return list;
+  }, [routes, fleetFilter, fleetSort, qLower]);
+
+  const overviewSearchMatches = useMemo(() => {
+    if (!qLower) return [];
+    return routes
+      .filter(
+        (r) =>
+          r.shortNo.includes(qLower) ||
+          r.route_no.toLowerCase().includes(qLower) ||
+          r.area.toLowerCase().includes(qLower) ||
+          r.vehicle_no.toLowerCase().includes(qLower) ||
+          r.driver.name.toLowerCase().includes(qLower) ||
+          r.driver.phone.includes(qLower) ||
+          r.stops.some((s) => s.name.toLowerCase().includes(qLower))
+      )
+      .slice(0, 6);
+  }, [routes, qLower]);
 
   const allFilteredSelected =
     filteredRoutes.length > 0 && filteredRoutes.every((r) => selectedIds.has(r.id));
@@ -369,6 +405,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       seq: (prev?.seq ?? 0) + 1,
     }));
   }, []);
+
+  const cycleSelectedRoute = useCallback(
+    (delta: -1 | 1) => {
+      if (routes.length === 0) return;
+      const idx = routes.findIndex((r) => r.id === selectedRouteId);
+      const nextIdx =
+        idx === -1 ? 0 : (idx + delta + routes.length) % routes.length;
+      const next = routes[nextIdx];
+      if (next) {
+        setSelectedRouteId(next.id);
+        setSelectedStop(null);
+      }
+    },
+    [routes, selectedRouteId]
+  );
 
   const handleExportRoutesJson = () => {
     const blob = new Blob(
@@ -669,7 +720,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       </header>
 
-      {/* Mobile horizontal section switcher */}
+      {/* Mobile horizontal section switcher + quick actions */}
       <div className="relative z-20 px-3.5 pb-2 lg:hidden">
         <div className="glass-scroll flex items-center gap-2 overflow-x-auto pb-1">
           {NAV_ITEMS.map((item) => {
@@ -692,6 +743,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setEditingRoute(null)}
+            className="st-press flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold"
+            style={{
+              background: 'var(--accent-live-soft)',
+              color: 'var(--accent-live)',
+              border: '1px solid var(--accent-live-border)',
+            }}
+          >
+            <Plus size={13} />
+            <span>Add</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowExcelImport(true)}
+            className="liquid-pill st-press flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold"
+          >
+            <FileSpreadsheet size={13} style={{ color: 'var(--accent-live)' }} />
+            <span>Excel</span>
+          </button>
         </div>
       </div>
 
@@ -836,9 +908,66 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* ================= OVERVIEW ================= */}
           {section === 'OVERVIEW' && (
             <div key="sec-overview" className="st-view-enter space-y-3.5 sm:space-y-4">
-              {/* 4 KPI Cards */}
+              {/* Instant Search Quick-Jump Strip on Overview */}
+              {qLower && (
+                <div
+                  className="liquid-glass liquid-glass-elevated st-pop-in rounded-[20px] p-3.5"
+                  style={{ borderColor: 'var(--accent-live-border)' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold">
+                      Search results for &ldquo;{query.trim()}&rdquo; ({overviewSearchMatches.length}
+                      {overviewSearchMatches.length === 6 ? '+' : ''})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSection('FLEET')}
+                      className="text-xs font-semibold underline-offset-4 hover:underline"
+                      style={{ color: 'var(--accent-live)' }}
+                    >
+                      Open full directory →
+                    </button>
+                  </div>
+                  {overviewSearchMatches.length === 0 ? (
+                    <p className="mt-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+                      No matching route, bus, stop, or driver found.
+                    </p>
+                  ) : (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {overviewSearchMatches.map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => handleLocateOnOverview(r)}
+                          className="glass-subcard st-press flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition-colors hover:bg-[var(--glass-bg-hover)]"
+                        >
+                          <span
+                            className="font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                            style={{ background: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                          >
+                            R{r.shortNo}
+                          </span>
+                          <span className="font-semibold">{r.area}</span>
+                          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            · {r.driver.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 4 Clickable KPI Cards */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-                <div className="liquid-glass liquid-glass-elevated rounded-[20px] p-3.5 sm:rounded-[22px] sm:p-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFleetFilter('ALL');
+                    setSection('FLEET');
+                  }}
+                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       Total Fleet
@@ -851,9 +980,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
                     {stats.totalStops} stops · {stats.noStops} direct
                   </div>
-                </div>
+                </button>
 
-                <div className="liquid-glass liquid-glass-elevated rounded-[20px] p-3.5 sm:rounded-[22px] sm:p-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTelemetryFilter('FRESH');
+                    setSection('TELEMETRY');
+                  }}
+                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       Live GPS
@@ -872,9 +1008,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
                     {Math.round((stats.live / Math.max(1, stats.total)) * 100)}% reporting live
                   </div>
-                </div>
+                </button>
 
-                <div className="liquid-glass liquid-glass-elevated rounded-[20px] p-3.5 sm:rounded-[22px] sm:p-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTelemetryFilter('MOVING');
+                    setSection('TELEMETRY');
+                  }}
+                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       Moving Now
@@ -893,9 +1036,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
                     {stats.moving > 0 ? `Avg ${stats.avgSpeed} km/h speed` : `${stats.stoppedOrIdle} parked / idle`}
                   </div>
-                </div>
+                </button>
 
-                <div className="liquid-glass liquid-glass-elevated rounded-[20px] p-3.5 sm:rounded-[22px] sm:p-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFleetFilter('INACTIVE');
+                    setSection('FLEET');
+                  }}
+                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       Offline
@@ -911,7 +1061,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
                     {advisories.length} active advisories
                   </div>
-                </div>
+                </button>
               </div>
 
               {/* Fleet Health Distribution Strip */}
@@ -1046,111 +1196,173 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
 
-                {/* Selected Route Quick Inspector */}
-                <div className="liquid-glass liquid-glass-elevated flex flex-col justify-between rounded-[24px] p-4">
+                {/* Selected Route Quick Inspector (matched height + internal scroll + pinned actions) */}
+                <div className="liquid-glass liquid-glass-elevated flex flex-col overflow-hidden rounded-[24px] p-4 xl:h-[430px]">
                   {selectedRoute ? (
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="font-mono-num rounded-lg px-2 py-0.5 text-xs font-bold"
-                              style={{ background: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
-                            >
-                              R{selectedRoute.shortNo}
-                            </span>
-                            <span
-                              className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
-                              style={{
-                                background: selectedRoute.isLive
-                                  ? 'var(--accent-live-soft)'
-                                  : 'var(--input-bg)',
-                                color: selectedRoute.isLive
-                                  ? 'var(--accent-live)'
-                                  : 'var(--text-muted)',
-                              }}
-                            >
-                              {selectedRoute.telemetry?.status || 'Scheduled'}
-                            </span>
+                    <>
+                      <div className="glass-scroll min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className="font-mono-num rounded-lg px-2 py-0.5 text-xs font-bold"
+                                style={{ background: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                              >
+                                R{selectedRoute.shortNo}
+                              </span>
+                              <span
+                                className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+                                style={{
+                                  background: selectedRoute.isLive
+                                    ? 'var(--accent-live-soft)'
+                                    : 'var(--input-bg)',
+                                  color: selectedRoute.isLive
+                                    ? 'var(--accent-live)'
+                                    : 'var(--text-muted)',
+                                }}
+                              >
+                                {selectedRoute.telemetry?.status || 'Scheduled'}
+                              </span>
+                              <div className="ml-0.5 flex items-center gap-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => cycleSelectedRoute(-1)}
+                                  aria-label="Previous route"
+                                  title="Previous route"
+                                  className="glass-subcard st-press flex h-6 w-6 items-center justify-center rounded-full"
+                                >
+                                  <ChevronLeft size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => cycleSelectedRoute(1)}
+                                  aria-label="Next route"
+                                  title="Next route"
+                                  className="glass-subcard st-press flex h-6 w-6 items-center justify-center rounded-full"
+                                >
+                                  <ChevronRight size={12} />
+                                </button>
+                              </div>
+                            </div>
+                            <h3 className="font-display mt-2 truncate text-base font-bold tracking-tight">
+                              {selectedRoute.area}
+                            </h3>
+                            <div className="font-mono-num text-xs" style={{ color: 'var(--text-secondary)' }}>
+                              {selectedRoute.vehicle_no} · {selectedRoute.stops.length} stops
+                            </div>
                           </div>
-                          <h3 className="font-display mt-2 text-base font-bold tracking-tight">
-                            {selectedRoute.area}
-                          </h3>
-                          <div className="font-mono-num text-xs" style={{ color: 'var(--text-secondary)' }}>
-                            {selectedRoute.vehicle_no} · {selectedRoute.stops.length} stops
+
+                          <div className="shrink-0 text-right">
+                            <div className="font-mono-num text-xl font-bold tabular">
+                              {Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)}
+                              <span className="ml-0.5 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
+                                km/h
+                              </span>
+                            </div>
+                            <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                              {selectedRoute.telemetry?.freshness || 'Offline'}
+                            </div>
                           </div>
                         </div>
 
-                        <div className="text-right">
-                          <div className="font-mono-num text-xl font-bold tabular">
-                            {Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)}
-                            <span className="ml-0.5 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
-                              km/h
+                        <div className="glass-subcard space-y-2 rounded-2xl p-3 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span style={{ color: 'var(--text-muted)' }}>Driver</span>
+                            <span className="font-semibold">{selectedRoute.driver.name}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span style={{ color: 'var(--text-muted)' }}>Mobile</span>
+                            <a
+                              href={`tel:${selectedRoute.driver.phone}`}
+                              className="font-mono-num font-semibold underline underline-offset-2"
+                              style={{ color: 'var(--accent-live)' }}
+                            >
+                              {selectedRoute.driver.phone}
+                            </a>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span style={{ color: 'var(--text-muted)' }}>Last Ping</span>
+                            <span className="font-mono-num text-[11px]">
+                              {selectedRoute.telemetry?.data_inserted_time || 'N/A'}
                             </span>
                           </div>
-                          <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                            {selectedRoute.telemetry?.freshness || 'Offline'}
-                          </div>
                         </div>
-                      </div>
 
-                      <div className="glass-subcard space-y-2 rounded-2xl p-3 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span style={{ color: 'var(--text-muted)' }}>Driver</span>
-                          <span className="font-semibold">{selectedRoute.driver.name}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span style={{ color: 'var(--text-muted)' }}>Mobile</span>
-                          <a
-                            href={`tel:${selectedRoute.driver.phone}`}
-                            className="font-mono-num font-semibold underline underline-offset-2"
-                            style={{ color: 'var(--accent-live)' }}
+                        {selectedRoute.telemetry?.location && (
+                          <div
+                            className="glass-subcard flex items-start gap-2 rounded-2xl p-3 text-xs leading-relaxed"
+                            style={{ color: 'var(--text-secondary)' }}
                           >
-                            {selectedRoute.driver.phone}
-                          </a>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span style={{ color: 'var(--text-muted)' }}>Last Ping</span>
-                          <span className="font-mono-num text-[11px]">
-                            {selectedRoute.telemetry?.data_inserted_time || 'N/A'}
-                          </span>
-                        </div>
+                            <MapPin size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-live)' }} />
+                            <span className="line-clamp-2">{selectedRoute.telemetry.location}</span>
+                          </div>
+                        )}
+
+                        {selectedRoute.stops.length > 0 && (
+                          <div className="glass-subcard rounded-2xl p-3 text-xs">
+                            <div className="mb-1.5 flex items-center justify-between">
+                              <span className="text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                                Stops ({selectedRoute.stops.length})
+                              </span>
+                              <span className="font-mono-num text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                                {selectedRoute.stops[0]?.time} → {selectedRoute.stops[selectedRoute.stops.length - 1]?.time}
+                              </span>
+                            </div>
+                            <div className="space-y-1">
+                              {selectedRoute.stops.slice(0, 4).map((st, idx) => (
+                                <div key={`${st.name}-${idx}`} className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="truncate" style={{ color: 'var(--text-secondary)' }}>
+                                    {idx + 1}. {st.name}
+                                  </span>
+                                  <span className="font-mono-num shrink-0 text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                                    {st.time}
+                                  </span>
+                                </div>
+                              ))}
+                              {selectedRoute.stops.length > 4 && (
+                                <div className="pt-0.5 text-[10.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                                  + {selectedRoute.stops.length - 4} more stops
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      {selectedRoute.telemetry?.location && (
-                        <div
-                          className="glass-subcard flex items-start gap-2 rounded-2xl p-3 text-xs leading-relaxed"
-                          style={{ color: 'var(--text-secondary)' }}
+                      <div
+                        className="mt-3 flex shrink-0 items-center gap-2 border-t pt-3"
+                        style={{ borderColor: 'var(--hairline)' }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setEditingRoute(selectedRoute)}
+                          className="uber-cta st-press flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs"
                         >
-                          <MapPin size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-live)' }} />
-                          <span className="line-clamp-3">{selectedRoute.telemetry.location}</span>
-                        </div>
-                      )}
-                    </div>
+                          <Edit3 size={13} />
+                          <span>Edit Route</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleLocateOnOverview(selectedRoute)}
+                          className="liquid-pill st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                          title="Focus bus on map"
+                          aria-label="Focus bus on map"
+                        >
+                          <Navigation size={13} />
+                        </button>
+                        <a
+                          href={`tel:${selectedRoute.driver.phone}`}
+                          className="liquid-pill st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                          title="Call driver"
+                          aria-label="Call driver"
+                        >
+                          <Phone size={13} style={{ color: 'var(--accent-live)' }} />
+                        </a>
+                      </div>
+                    </>
                   ) : (
                     <div className="flex flex-1 items-center justify-center text-center text-xs" style={{ color: 'var(--text-muted)' }}>
                       Click any bus chip on the map to inspect its live telemetry and edit its route.
-                    </div>
-                  )}
-
-                  {selectedRoute && (
-                    <div className="mt-4 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingRoute(selectedRoute)}
-                        className="uber-cta st-press flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs"
-                      >
-                        <Edit3 size={13} />
-                        <span>Edit Route</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleLocateOnOverview(selectedRoute)}
-                        className="liquid-pill st-press flex h-9 w-9 items-center justify-center rounded-full"
-                        title="Focus bus on map"
-                      >
-                        <Navigation size={13} />
-                      </button>
                     </div>
                   )}
                 </div>
@@ -1201,7 +1413,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div>
                     <div className="text-xs font-semibold">Quick Operations &amp; Excel Tools</div>
                     <p className="mt-1 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                      Bulk-import routes from Excel spreadsheets, publish fleet advisories, or export live campus reports.
+                      Bulk-import routes from Excel spreadsheets, download starter templates, or export live campus reports.
                     </p>
                   </div>
 
@@ -1235,11 +1447,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={handleExportTelemetryCsv}
+                      onClick={() => {
+                        downloadSampleRoutesExcel();
+                        onShowToast('Downloaded starter Excel template', 'live');
+                      }}
                       className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
                     >
-                      <Download size={14} />
-                      <span>Export GPS CSV</span>
+                      <Download size={14} style={{ color: 'var(--accent-campus)' }} />
+                      <span>Excel Template</span>
                     </button>
                   </div>
                 </div>
@@ -1273,6 +1488,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      downloadSampleRoutesExcel();
+                      onShowToast('Downloaded starter Excel template', 'live');
+                    }}
+                    className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold sm:px-3.5"
+                  >
+                    <FileSpreadsheet size={13} style={{ color: 'var(--accent-campus)' }} />
+                    <span>Template</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       exportRoutesToExcel(rawRoutes);
                       onShowToast(`Exported ${rawRoutes.length} routes to Excel (.xlsx)`, 'live');
                     }}
@@ -1300,40 +1526,58 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
 
-              {/* Filter chips */}
-              <div className="glass-scroll flex items-center gap-1.5 overflow-x-auto pb-1">
-                {(
-                  [
-                    { id: 'ALL', label: `All (${stats.total})` },
-                    { id: 'MOVING', label: `Moving (${stats.moving})` },
-                    { id: 'LIVE', label: `Live GPS (${stats.live})` },
-                    { id: 'INACTIVE', label: `Inactive (${stats.inactive})` },
-                    { id: 'NO_STOPS', label: `Direct / No Stops (${stats.noStops})` },
-                  ] as { id: FleetFilter; label: string }[]
-                ).map((f) => {
-                  const active = fleetFilter === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFleetFilter(f.id)}
-                      className="st-press shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200"
-                      style={{
-                        background: active ? 'var(--cta-bg)' : 'var(--glass-bg-elevated)',
-                        color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
-                        border: `1px solid ${active ? 'transparent' : 'var(--glass-border)'}`,
-                      }}
-                    >
-                      {f.label}
-                    </button>
-                  );
-                })}
+              {/* Filter chips + Sort control */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="glass-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1">
+                  {(
+                    [
+                      { id: 'ALL', label: `All (${stats.total})` },
+                      { id: 'MOVING', label: `Moving (${stats.moving})` },
+                      { id: 'LIVE', label: `Live GPS (${stats.live})` },
+                      { id: 'INACTIVE', label: `Inactive (${stats.inactive})` },
+                      { id: 'NO_STOPS', label: `Direct / No Stops (${stats.noStops})` },
+                    ] as { id: FleetFilter; label: string }[]
+                  ).map((f) => {
+                    const active = fleetFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFleetFilter(f.id)}
+                        className="st-press shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200"
+                        style={{
+                          background: active ? 'var(--cta-bg)' : 'var(--glass-bg-elevated)',
+                          color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
+                          border: `1px solid ${active ? 'transparent' : 'var(--glass-border)'}`,
+                        }}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="liquid-glass liquid-glass-elevated flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
+                  <ArrowUpDown size={12} style={{ color: 'var(--text-muted)' }} />
+                  <select
+                    aria-label="Sort routes"
+                    value={fleetSort}
+                    onChange={(e) => setFleetSort(e.target.value as FleetSort)}
+                    className="bg-transparent text-xs font-semibold outline-none"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    <option value="ROUTE_NO">Route #</option>
+                    <option value="AREA">Area A–Z</option>
+                    <option value="MOVING_FIRST">Moving First</option>
+                    <option value="MOST_STOPS">Most Stops</option>
+                  </select>
+                </label>
               </div>
 
-              {/* Bulk Selection Toolbar */}
+              {/* Sticky Bulk Selection Toolbar */}
               {selectedIds.size > 0 && (
                 <div
-                  className="liquid-glass liquid-glass-elevated st-pop-in flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-3 sm:px-4"
+                  className="liquid-glass liquid-glass-elevated st-pop-in sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-3 sm:px-4"
                   style={{
                     borderColor: 'var(--accent-live-border)',
                   }}

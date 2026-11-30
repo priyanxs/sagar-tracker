@@ -6,7 +6,6 @@ import {
   Eye,
   EyeOff,
   Lock,
-  MapPin,
   Moon,
   Phone,
   Sun,
@@ -398,17 +397,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
     triggerEnter(result.session);
   };
 
-  const handleGuest = () => {
-    impulseJiggle(0, 4.5, 0.7, 0.02);
-    triggerEnter({
-      identifier: 'guest',
-      displayName: 'Guest',
-      isGuest: true,
-      token: 'guest_session',
-      signedInAt: new Date().toISOString(),
-    });
-  };
-
   const rise = (delay: number): React.CSSProperties => ({ animationDelay: `${delay}ms` });
   const glintX = `${(50 + pointer.x * 38).toFixed(1)}%`;
   const glintY = `${(26 + pointer.y * 34).toFixed(1)}%`;
@@ -793,7 +781,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       >
                         +91 78801 31501
                       </a>{' '}
-                      to reset it, or explore the map as a guest.
+                      to reset your account password.
                     </div>
                   </div>
                 </div>
@@ -812,23 +800,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
               </button>
             </form>
 
-            <button
-              type="button"
-              onClick={handleGuest}
-              className="st-rise st-press mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-medium transition-colors hover:bg-[var(--glass-bg-hover)]"
-              style={{
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--glass-border)',
-                ...rise(420),
-              }}
-            >
-              <MapPin size={15} />
-              <span>View live map as guest</span>
-            </button>
-
             <div
               className="st-rise mt-4 flex flex-col items-center gap-1.5 text-center text-[11px]"
-              style={{ color: 'var(--text-muted)', ...rise(470) }}
+              style={{ color: 'var(--text-muted)', ...rise(420) }}
             >
               <span>Sagar Group of Institutions · Gandhi Nagar, Bhopal</span>
             </div>

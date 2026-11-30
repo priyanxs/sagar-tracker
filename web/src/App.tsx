@@ -79,7 +79,13 @@ function isAdminPortalLocation(): boolean {
 function loadInitialSession(): UserSession | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as UserSession) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UserSession;
+    if (!parsed || parsed.isGuest || parsed.identifier === 'guest') {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
