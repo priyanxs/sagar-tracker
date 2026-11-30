@@ -30,29 +30,29 @@
 }
 
 html.light {
-  --bg-canvas: #f3f4f6;
-  --text-primary: #0b0b0f;
-  --text-secondary: #484a54;
-  --text-muted: #6e707a;
-  --glass-bg: rgba(255, 255, 255, 0.50);
-  --glass-bg-elevated: rgba(252, 253, 255, 0.72);
-  --glass-bg-hover: rgba(0, 0, 0, 0.065);
-  --glass-border: rgba(16, 18, 28, 0.14);
-  --glass-border-strong: rgba(16, 18, 28, 0.24);
-  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(16, 18, 28, 0.06);
-  --glass-shadow: 0 22px 52px rgba(16, 18, 28, 0.15), 0 6px 16px rgba(16, 18, 28, 0.09);
-  --accent-glow: rgba(5, 150, 105, 0.22);
-  --hairline: rgba(16, 18, 28, 0.08);
-  --cta-bg: #000000;
+  --bg-canvas: #eef1f5;
+  --text-primary: #09090b;
+  --text-secondary: #343741;
+  --text-muted: #5a5e6b;
+  --glass-bg: rgba(255, 255, 255, 0.32);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.54);
+  --glass-bg-hover: rgba(16, 18, 28, 0.065);
+  --glass-border: rgba(16, 18, 28, 0.16);
+  --glass-border-strong: rgba(16, 18, 28, 0.26);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(16, 18, 28, 0.07);
+  --glass-shadow: 0 22px 52px rgba(16, 18, 28, 0.16), 0 6px 16px rgba(16, 18, 28, 0.09);
+  --accent-glow: rgba(5, 150, 105, 0.24);
+  --hairline: rgba(16, 18, 28, 0.09);
+  --cta-bg: #09090b;
   --cta-fg: #ffffff;
   --cta-hover: #27272a;
   --accent-live: #059669;
-  --accent-live-soft: rgba(5, 150, 105, 0.13);
-  --accent-live-border: rgba(5, 150, 105, 0.30);
+  --accent-live-soft: rgba(5, 150, 105, 0.14);
+  --accent-live-border: rgba(5, 150, 105, 0.34);
   --accent-campus: #2563eb;
   --accent-warn: #d97706;
   --accent-danger: #dc2626;
-  --input-bg: rgba(0, 0, 0, 0.05);
+  --input-bg: rgba(255, 255, 255, 0.46);
   --focus-ring: rgba(0, 0, 0, 0.35);
   color-scheme: light;
 }
@@ -131,19 +131,19 @@ html.light {
   }
 
   html.light .liquid-glass {
-    background-color: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(16px) saturate(165%);
+    background-color: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(16px) saturate(185%);
   }
 
   html.light .liquid-glass::before {
     background-color: var(--glass-bg);
     background-image: linear-gradient(
       155deg,
-      rgba(255, 255, 255, 0.48) 0%,
-      rgba(255, 255, 255, 0.16) 55%,
-      rgba(255, 255, 255, 0.30) 100%
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(255, 255, 255, 0.05) 54%,
+      rgba(255, 255, 255, 0.16) 100%
     );
-    backdrop-filter: blur(16px) saturate(180%) brightness(1.02);
+    backdrop-filter: blur(16px) saturate(210%) brightness(1.01);
   }
 
   .liquid-glass.liquid-glass-elevated::before,
@@ -173,7 +173,13 @@ html.light {
   }
 
   html.light .liquid-pill {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(16px) saturate(185%);
+    box-shadow: var(--glass-specular), 0 8px 22px rgba(16, 18, 28, 0.12);
+  }
+
+  html.light .liquid-pill::before {
+    backdrop-filter: blur(16px) saturate(205%);
   }
 }
 
@@ -192,10 +198,11 @@ html.light {
 html.light .st-top-frost {
   background: linear-gradient(
     to bottom,
-    rgba(243, 244, 246, 0.40) 0%,
-    rgba(243, 244, 246, 0.14) 55%,
+    rgba(243, 244, 246, 0.28) 0%,
+    rgba(243, 244, 246, 0.08) 58%,
     transparent 100%
   );
+  backdrop-filter: blur(16px) saturate(185%);
 }
 
 .liquid-pill:hover {
@@ -311,10 +318,9 @@ input:focus-visible {
   transition: opacity 260ms ease;
 }
 
-/* Uber-style flat basemaps: colour pulled out of the Google tiles so routes,
-   stops and buses are the only saturated things on screen. */
+/* Uber-style soft basemaps: light mode keeps gentle map color & road contrast so frosted glass visibly refracts behind panels */
 .map-mode-light .leaflet-tile-pane {
-  filter: saturate(16%) brightness(104%) contrast(92%);
+  filter: saturate(64%) brightness(100%) contrast(98%);
 }
 
 .map-mode-dark .leaflet-tile-pane {
@@ -525,8 +531,12 @@ input:focus-visible {
 }
 
 html.light .st-login-map {
-  filter: blur(40px) saturate(165%) brightness(1.02);
-  opacity: 0.90;
+  filter: blur(40px) saturate(140%) brightness(1.02);
+  opacity: 0.84;
+}
+
+html.light .st-login-map.map-mode-light .leaflet-tile-pane {
+  filter: none;
 }
 
 .st-login-veil {
@@ -541,9 +551,9 @@ html.light .st-login-map {
 html.light .st-login-veil {
   background: radial-gradient(
     ellipse at 50% 44%,
-    rgba(243, 244, 246, 0.18) 0%,
-    rgba(243, 244, 246, 0.54) 60%,
-    rgba(243, 244, 246, 0.88) 100%
+    rgba(238, 241, 245, 0.20) 0%,
+    rgba(238, 241, 245, 0.54) 58%,
+    rgba(238, 241, 245, 0.88) 100%
   );
 }
 
@@ -559,6 +569,13 @@ html.light .st-login-veil {
   animation: pulseDot 2.8s ease-in-out infinite;
 }
 
+html.light .st-backdrop-bus {
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 0 26px 8px rgba(5, 150, 105, 0.24);
+  opacity: 0.72;
+}
+
 .st-backdrop-campus {
   width: 24px;
   height: 24px;
@@ -566,6 +583,13 @@ html.light .st-login-veil {
   background: var(--accent-campus);
   box-shadow: 0 0 38px 14px rgba(59, 130, 246, 0.55);
   transform: translate(-50%, -50%);
+}
+
+html.light .st-backdrop-campus {
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 36px 12px rgba(37, 99, 235, 0.34);
+  opacity: 0.8;
 }
 
 /* One soft bloom of brand colour, nothing else tinted */
@@ -590,8 +614,8 @@ html.light .st-login-veil {
 html.light .st-glass-glint {
   background: radial-gradient(
     420px circle at var(--glint-x, 50%) var(--glint-y, 20%),
-    rgba(255, 255, 255, 0.65) 0%,
-    rgba(5, 150, 105, 0.04) 40%,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(5, 150, 105, 0.045) 38%,
     transparent 72%
   );
 }
