@@ -10,12 +10,14 @@ import {
   Copy,
   Crosshair,
   ExternalLink,
+  GripHorizontal,
   Info,
   MapPin,
   Navigation,
   PanelLeftClose,
   PanelLeftOpen,
   Phone,
+  RotateCcw,
   Route as RouteIcon,
   Share2,
   Star,
@@ -106,8 +108,13 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const [isDraggingSheet, setIsDraggingSheet] = useState(false);
   const [dragAbovePeek, setDragAbovePeek] = useState(false);
   const [copiedVehicle, setCopiedVehicle] = useState(false);
+  const [desktopPos, setDesktopPos] = useState<{ x: number; y: number } | null>(null);
+  const [isDraggingDesktop, setIsDraggingDesktop] = useState(false);
   const dragHeightRef = useRef<number | null>(null);
   const dragRafRef = useRef<number | null>(null);
+  const desktopDragRafRef = useRef<number | null>(null);
+  const desktopDragPosRef = useRef<{ x: number; y: number } | null>(null);
+  const desktopDragCleanupRef = useRef<(() => void) | null>(null);
   const mobileDragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -424,6 +431,150 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const onMobileHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) =>
     startMobileDrag(e, 8);
 
+  const clampDesktopPos = (x: number, y: number, width = 392) => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 760;
+    const maxX = Math.max(12, vw - width - 12);
+    const maxY = Math.max(12, vh - 300);
+    return {
+      x: Math.min(Math.max(12, Math.round(x)), maxX),
+      y: Math.min(Math.max(12, Math.round(y)), maxY),
+    };
+  };
+
+  useEffect(() => {
+    if (!isDesktop || !desktopPos) return;
+    const onResize = () => {
+      const width = sheetDomRef.current?.getBoundingClientRect().width ?? 392;
+      setDesktopPos((prev) => (prev ? clampDesktopPos(prev.x, prev.y, width) : prev));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [isDesktop, desktopPos]);
+
+  useEffect(
+    () => () => {
+      desktopDragCleanupRef.current?.();
+      if (desktopDragRafRef.current !== null) {
+        cancelAnimationFrame(desktopDragRafRef.current);
+      }
+    },
+    []
+  );
+
+  const startDesktopDrag = (e: React.PointerEvent<HTMLElement>, threshold = 3) => {
+    if (!isDesktop || e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, textarea, select, [data-no-drag="true"]')) return;
+    const rect = sheetDomRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    desktopDragCleanupRef.current?.();
+
+    const drag = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left,
+      originY: rect.top,
+      width: rect.width,
+      currentX: rect.left,
+      currentY: rect.top,
+      active: true,
+      moved: false,
+    };
+
+    const paintDesktopDrag = (x: number, y: number) => {
+      desktopDragPosRef.current = { x, y };
+      if (desktopDragRafRef.current !== null) return;
+      desktopDragRafRef.current = requestAnimationFrame(() => {
+        desktopDragRafRef.current = null;
+        const el = sheetDomRef.current;
+        const pos = desktopDragPosRef.current;
+        if (el && pos) {
+          el.style.left = `${pos.x}px`;
+          el.style.top = `${pos.y}px`;
+          el.style.bottom = 'auto';
+          el.style.height = `min(660px, calc(100dvh - ${pos.y + 16}px))`;
+          el.style.maxHeight = `calc(100dvh - ${pos.y + 16}px)`;
+          el.style.transition = 'none';
+        }
+      });
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onWinMove);
+      window.removeEventListener('pointerup', onWinEnd);
+      window.removeEventListener('pointercancel', onWinEnd);
+      window.removeEventListener('blur', onWinBlur);
+      if (desktopDragCleanupRef.current === cleanup) {
+        desktopDragCleanupRef.current = null;
+      }
+    };
+
+    const onWinMove = (ev: PointerEvent) => {
+      if (!drag.active || ev.pointerId !== drag.pointerId) return;
+      const dx = ev.clientX - drag.startX;
+      const dy = ev.clientY - drag.startY;
+      if (!drag.moved) {
+        if (Math.hypot(dx, dy) < threshold) return;
+        drag.moved = true;
+        suppressClickRef.current = true;
+        setIsDraggingDesktop(true);
+      }
+      const next = clampDesktopPos(drag.originX + dx, drag.originY + dy, drag.width);
+      drag.currentX = next.x;
+      drag.currentY = next.y;
+      paintDesktopDrag(next.x, next.y);
+    };
+
+    const finish = () => {
+      if (!drag.active) return;
+      drag.active = false;
+      cleanup();
+      if (desktopDragRafRef.current !== null) {
+        cancelAnimationFrame(desktopDragRafRef.current);
+        desktopDragRafRef.current = null;
+      }
+      desktopDragPosRef.current = null;
+      if (!drag.moved) return;
+      setIsDraggingDesktop(false);
+      setDesktopPos({ x: drag.currentX, y: drag.currentY });
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 60);
+    };
+
+    const onWinEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== drag.pointerId) return;
+      finish();
+    };
+
+    const onWinBlur = () => finish();
+
+    desktopDragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onWinMove);
+    window.addEventListener('pointerup', onWinEnd);
+    window.addEventListener('pointercancel', onWinEnd);
+    window.addEventListener('blur', onWinBlur);
+  };
+
+  const onDesktopHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) =>
+    startDesktopDrag(e, 3);
+
+  const resetDesktopPosition = () => {
+    const el = sheetDomRef.current;
+    if (el) {
+      el.style.left = '';
+      el.style.top = '';
+      el.style.bottom = '';
+      el.style.height = '';
+      el.style.maxHeight = '';
+      el.style.transition = '';
+    }
+    setDesktopPos(null);
+  };
+
   // Allow dragging the sheet down when a mobile scrollable list is at its very top
   useEffect(() => {
     const bodyEl = sheetBodyRef.current;
@@ -526,7 +677,14 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
   if (desktopCollapsed) {
     return (
-      <div className="st-hud-top fixed left-4 top-[76px] z-20 hidden md:block">
+      <div
+        className="st-hud-top fixed left-4 top-[76px] z-20 hidden md:block"
+        style={
+          desktopPos
+            ? { left: `${desktopPos.x}px`, top: `${desktopPos.y}px` }
+            : undefined
+        }
+      >
         <button
           type="button"
           onClick={() => setDesktopCollapsed(false)}
@@ -571,6 +729,16 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
           transition:
             'height 260ms cubic-bezier(0.16, 1, 0.3, 1), top 260ms cubic-bezier(0.16, 1, 0.3, 1)',
         }
+    : desktopPos
+    ? {
+        left: `${desktopPos.x}px`,
+        top: `${desktopPos.y}px`,
+        bottom: 'auto',
+        height: `min(660px, calc(100dvh - ${desktopPos.y + 16}px))`,
+        maxHeight: `calc(100dvh - ${desktopPos.y + 16}px)`,
+        transition: isDraggingDesktop ? 'none' : undefined,
+        willChange: isDraggingDesktop ? 'left, top' : undefined,
+      }
     : undefined;
 
   return (
@@ -578,15 +746,30 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
       ref={sheetDomRef}
       style={combinedAsideStyle}
       onClickCapture={(e) => {
-        if (!isDesktop && suppressClickRef.current) {
+        if (suppressClickRef.current) {
           e.preventDefault();
           e.stopPropagation();
           suppressClickRef.current = false;
         }
       }}
       aria-label="Transit routes and trip details"
-      className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${mobileFrameClass}`}
+      className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${
+        isDraggingDesktop ? 'select-none' : ''
+      } ${mobileFrameClass}`}
     >
+      {/* Desktop movable grip bar */}
+      <div
+        onPointerDown={onDesktopHeaderPointerDown}
+        onDoubleClick={resetDesktopPosition}
+        title="Drag to move panel · Double-click to reset position"
+        className={`hidden shrink-0 items-center justify-center gap-1.5 border-b py-1 select-none transition-colors hover:bg-[var(--glass-bg-hover)] md:flex ${
+          isDraggingDesktop ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
+        style={{ borderColor: 'var(--hairline)', touchAction: 'none' }}
+      >
+        <GripHorizontal size={14} style={{ color: 'var(--text-muted)' }} />
+      </div>
+
       {/* Mobile sheet real-time finger-tracking glide handle */}
       <div
         onPointerDown={onMobileHandlePointerDown}
@@ -693,9 +876,17 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
         <div key={selectedRoute.id} className="st-view-enter flex min-h-0 flex-1 flex-col">
           {/* Header */}
           <div
-            onPointerDown={onMobileHeaderPointerDown}
-            style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'none' }}
-            className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5"
+            onPointerDown={(e) => {
+              if (isDesktop) onDesktopHeaderPointerDown(e);
+              else onMobileHeaderPointerDown(e);
+            }}
+            onDoubleClick={() => {
+              if (isDesktop && desktopPos) resetDesktopPosition();
+            }}
+            style={{ borderColor: 'var(--hairline)', touchAction: 'none' }}
+            className={`flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5 md:select-none ${
+              isDraggingDesktop ? 'md:cursor-grabbing' : 'md:cursor-grab'
+            }`}
           >
             <button
               type="button"
@@ -749,6 +940,19 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 <Crosshair size={13} />
                 <span>Locate</span>
               </button>
+
+              {desktopPos && (
+                <button
+                  type="button"
+                  onClick={resetDesktopPosition}
+                  title="Dock panel back to left"
+                  aria-label="Reset panel position"
+                  className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <RotateCcw size={13} />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1058,11 +1262,22 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
         <div className="flex min-h-0 flex-1 flex-col">
               {/* Header & Tabs */}
           <div
-            onPointerDown={onMobileHeaderPointerDown}
-            className="border-b px-3.5 pb-2 pt-1.5 md:px-4 md:pb-2.5 md:pt-3.5"
+            onPointerDown={(e) => {
+              if (!isDesktop) onMobileHeaderPointerDown(e);
+            }}
+            className="border-b px-3.5 pb-2 pt-1.5 md:px-4 md:pb-2.5 md:pt-2.5"
             style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'pan-x' }}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div
+              onPointerDown={onDesktopHeaderPointerDown}
+              onDoubleClick={() => {
+                if (isDesktop && desktopPos) resetDesktopPosition();
+              }}
+              className={`flex items-center justify-between gap-2 md:select-none ${
+                isDraggingDesktop ? 'md:cursor-grabbing' : 'md:cursor-grab'
+              }`}
+              style={{ touchAction: isDesktop ? 'none' : undefined }}
+            >
               <div className="min-w-0">
                 <h2 className="font-display truncate text-sm font-bold tracking-tight sm:text-base">
                   Campus Transit Fleet
@@ -1071,15 +1286,29 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   {routes.length} routes · {liveCount} live GPS · Synced {lastSyncLabel}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setDesktopCollapsed(true)}
-                aria-label="Hide panel"
-                className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                <PanelLeftClose size={15} />
-              </button>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {desktopPos && (
+                  <button
+                    type="button"
+                    onClick={resetDesktopPosition}
+                    title="Dock panel back to left"
+                    aria-label="Reset panel position"
+                    className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <RotateCcw size={13} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDesktopCollapsed(true)}
+                  aria-label="Hide panel"
+                  className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <PanelLeftClose size={15} />
+                </button>
+              </div>
             </div>
 
             {/* Tablet region switcher (All MP | Bhopal | SISTec GN) — hidden on phone since map pill handles MP toggle */}
