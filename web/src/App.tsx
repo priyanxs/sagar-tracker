@@ -9,34 +9,46 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useDraggable } from './hooks/useDraggable';
+import { AdminDashboard } from './components/AdminDashboard';
+import { AdminLoginView } from './components/AdminLoginView';
 import { LoginView } from './components/LoginView';
 import { MpBusMap } from './components/MpBusMap';
 import { TopBar } from './components/TopBar';
 import { TransitSheet, type MobileSheetMode } from './components/TransitSheet';
 import {
+  ADVISORIES,
   CAMPUS,
+  HELPDESK_CONTACTS,
+  clearAdminOverrides,
   fetchLiveFleet,
   fetchLiveRoutes,
   fetchRouteGeometry,
   getSeedFleet,
   getSeedRoutes,
+  loadAdminOverrides,
   mergeRoutesWithTelemetry,
+  saveAdminOverrides,
   subscribeLiveBusStream,
 } from './data/sagarService';
 import type {
+  AdminOverrides,
+  AdminSession,
   BusRoute,
   BusStop,
   BusTelemetry,
+  HelpdeskContact,
   MapLayerMode,
   MapRegionMode,
   MpCityHub,
   RouteGeometry,
   RouteWithTelemetry,
   ThemeMode,
+  TransitAdvisory,
   UserSession,
 } from './types/transit';
 
 const SESSION_KEY = 'sagar_tracker_session_v1';
+const ADMIN_SESSION_KEY = 'sagar_tracker_admin_session_v1';
 const THEME_KEY = 'sagar_tracker_theme_v1';
 const FAVS_KEY = 'sagar_tracker_favs_v1';
 
@@ -46,10 +58,23 @@ interface ToastState {
   tone: 'live' | 'info';
 }
 
+function isAdminPath(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/');
+}
+
 function loadInitialSession(): UserSession | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     return raw ? (JSON.parse(raw) as UserSession) : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadInitialAdminSession(): AdminSession | null {
+  try {
+    const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+    return raw ? (JSON.parse(raw) as AdminSession) : null;
   } catch {
     return null;
   }
@@ -91,7 +116,12 @@ function resolveInitialRouteId(routes: BusRoute[]): string | null {
 
 export const App: React.FC = () => {
   const initialRoutes = useMemo(getSeedRoutes, []);
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? isAdminPath(window.location.pathname) : false
+  );
   const [session, setSession] = useState<UserSession | null>(loadInitialSession);
+  const [adminSession, setAdminSession] = useState<AdminSession | null>(loadInitialAdminSession);
+  const [adminOverrides, setAdminOverrides] = useState<AdminOverrides>(loadAdminOverrides);
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [mapLayer, setMapLayer] = useState<MapLayerMode>(() =>
     loadInitialTheme() === 'dark' ? 'DARK' : 'LIGHT'
@@ -106,7 +136,7 @@ export const App: React.FC = () => {
     seq: number;
   } | null>(null);
 
-  const [rawRoutes, setRawRoutes] = useState<BusRoute[]>(initialRoutes);
+  const [serverRawRoutes, setServerRawRoutes] = useState<BusRoute[]>(initialRoutes);
   const [fleet, setFleet] = useState<Record<string, BusTelemetry>>(getSeedFleet);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(() =>
     resolveInitialRouteId(initialRoutes)
@@ -126,6 +156,28 @@ export const App: React.FC = () => {
   );
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setIsAdminRoute(isAdminPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateTo = useCallback((targetPath: '/' | '/admin') => {
+    try {
+      const url = new URL(window.location.href);
+      url.pathname = targetPath;
+      if (targetPath === '/admin') {
+        url.searchParams.delete('route');
+      }
+      window.history.pushState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+    setIsAdminRoute(targetPath === '/admin');
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px)');
@@ -171,9 +223,9 @@ export const App: React.FC = () => {
     }
   }, [theme]);
 
-  // Sync ?route= parameter cleanly in URL when signed in
+  // Sync ?route= parameter cleanly in URL when signed in on Rider route
   useEffect(() => {
-    if (!session) return;
+    if (!session || isAdminRoute) return;
     try {
       const url = new URL(window.location.href);
       if (selectedRouteId) {
@@ -185,7 +237,7 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
-  }, [selectedRouteId, session]);
+  }, [selectedRouteId, session, isAdminRoute]);
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -205,7 +257,7 @@ export const App: React.FC = () => {
         fetchLiveRoutes(),
         fetchLiveFleet(),
       ]);
-      setRawRoutes(routesRes.routes);
+      setServerRawRoutes(routesRes.routes);
       setFleet(fleetRes.fleet);
       if (fleetRes.fromServer) {
         setIsStreamLive(true);
@@ -226,9 +278,11 @@ export const App: React.FC = () => {
     [showToast]
   );
 
-  // Load live data and subscribe to SSE stream when signed in
+  const hasActiveConsole = isAdminRoute ? Boolean(adminSession) : Boolean(session);
+
+  // Load live data and subscribe to SSE stream when signed in (Rider or Admin)
   useEffect(() => {
-    if (!session) return;
+    if (!hasActiveConsole) return;
 
     void refreshTelemetry(false);
 
@@ -257,7 +311,26 @@ export const App: React.FC = () => {
       unsubscribe();
       window.clearInterval(pollTimer);
     };
-  }, [session, refreshTelemetry]);
+  }, [hasActiveConsole, refreshTelemetry]);
+
+  const rawRoutes = useMemo(
+    () => adminOverrides.routes ?? serverRawRoutes,
+    [adminOverrides.routes, serverRawRoutes]
+  );
+
+  const effectiveAdvisories = useMemo(
+    () => adminOverrides.advisories ?? ADVISORIES,
+    [adminOverrides.advisories]
+  );
+
+  const effectiveHelpdeskContacts = useMemo(
+    () => adminOverrides.helpdesk ?? HELPDESK_CONTACTS,
+    [adminOverrides.helpdesk]
+  );
+
+  const hasOverrides = Boolean(
+    adminOverrides.routes || adminOverrides.advisories || adminOverrides.helpdesk
+  );
 
   const routes: RouteWithTelemetry[] = useMemo(
     () => mergeRoutesWithTelemetry(rawRoutes, fleet),
@@ -271,7 +344,7 @@ export const App: React.FC = () => {
 
   // Fetch road-snapped route geometry whenever a route is selected
   useEffect(() => {
-    if (!selectedRouteId) {
+    if (!selectedRouteId || isAdminRoute) {
       setRouteGeometry(null);
       return;
     }
@@ -285,7 +358,7 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedRouteId]);
+  }, [selectedRouteId, isAdminRoute]);
 
   const handleAuthenticated = (nextSession: UserSession) => {
     setJustSignedIn(true);
@@ -295,6 +368,16 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
+  };
+
+  const handleAdminAuthenticated = (nextSession: AdminSession) => {
+    setAdminSession(nextSession);
+    try {
+      localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(nextSession));
+    } catch {
+      // ignore
+    }
+    showToast(`Signed in as ${nextSession.displayName}`, 'live');
   };
 
   const handleSignOut = () => {
@@ -311,6 +394,61 @@ export const App: React.FC = () => {
       // ignore
     }
   };
+
+  const handleAdminSignOut = () => {
+    setAdminSession(null);
+    try {
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSaveAdminRoute = useCallback(
+    (saved: BusRoute, isNew: boolean) => {
+      const base = adminOverrides.routes ?? serverRawRoutes;
+      const nextRoutes = isNew
+        ? [...base, saved]
+        : base.map((r) => (r.id === saved.id ? saved : r));
+      setAdminOverrides(saveAdminOverrides({ ...adminOverrides, routes: nextRoutes }));
+      showToast(
+        isNew ? `Created ${saved.route_no}` : `Saved changes to ${saved.route_no}`,
+        'live'
+      );
+    },
+    [adminOverrides, serverRawRoutes, showToast]
+  );
+
+  const handleDeleteAdminRoute = useCallback(
+    (routeId: string) => {
+      const base = adminOverrides.routes ?? serverRawRoutes;
+      const target = base.find((r) => r.id === routeId);
+      const nextRoutes = base.filter((r) => r.id !== routeId);
+      setAdminOverrides(saveAdminOverrides({ ...adminOverrides, routes: nextRoutes }));
+      showToast(`Deleted ${target?.route_no ?? routeId}`, 'info');
+    },
+    [adminOverrides, serverRawRoutes, showToast]
+  );
+
+  const handleSaveAdvisories = useCallback(
+    (next: TransitAdvisory[]) => {
+      setAdminOverrides(saveAdminOverrides({ ...adminOverrides, advisories: next }));
+    },
+    [adminOverrides]
+  );
+
+  const handleSaveHelpdesk = useCallback(
+    (next: HelpdeskContact[]) => {
+      setAdminOverrides(saveAdminOverrides({ ...adminOverrides, helpdesk: next }));
+    },
+    [adminOverrides]
+  );
+
+  const handleResetOverrides = useCallback(() => {
+    clearAdminOverrides();
+    setAdminOverrides({});
+    showToast('Restored default fleet, contacts & advisories', 'info');
+  }, [showToast]);
 
   const handleSelectRoute = useCallback((routeId: string | null) => {
     setSelectedRouteId(routeId);
@@ -446,9 +584,9 @@ export const App: React.FC = () => {
     );
   }, [handleSelectRegion, showToast]);
 
-  // Global keyboard shortcuts when authenticated
+  // Global keyboard shortcuts when authenticated in Rider view
   useEffect(() => {
-    if (!session) return;
+    if (!session || isAdminRoute) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (document.activeElement as HTMLElement | null)?.tagName;
       const isEditable =
@@ -475,6 +613,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     session,
+    isAdminRoute,
     selectedStop,
     selectedRouteId,
     activeRegion,
@@ -482,12 +621,77 @@ export const App: React.FC = () => {
     handleSelectRegion,
   ]);
 
+  const toastOverlay = toast ? (
+    <div
+      key={toast.id}
+      role="status"
+      aria-live="polite"
+      className="liquid-glass st-toast-in pointer-events-none fixed left-1/2 top-[60px] z-50 flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium shadow-lg md:bottom-6 md:top-auto"
+    >
+      <span
+        className="h-2 w-2 shrink-0 rounded-full"
+        style={{
+          background:
+            toast.tone === 'live' ? 'var(--accent-live)' : 'var(--accent-campus)',
+        }}
+      />
+      <span className="truncate">{toast.message}</span>
+    </div>
+  ) : null;
+
+  if (isAdminRoute) {
+    if (!adminSession) {
+      return (
+        <>
+          <AdminLoginView
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onAuthenticated={handleAdminAuthenticated}
+            onBackToRider={() => navigateTo('/')}
+          />
+          {toastOverlay}
+        </>
+      );
+    }
+
+    return (
+      <>
+        <AdminDashboard
+          session={adminSession}
+          routes={routes}
+          rawRoutes={rawRoutes}
+          advisories={effectiveAdvisories}
+          helpdeskContacts={effectiveHelpdeskContacts}
+          hasOverrides={hasOverrides}
+          theme={theme}
+          mapLayer={mapLayer}
+          isStreamLive={isStreamLive}
+          isRefreshing={isRefreshing}
+          lastSyncLabel={lastSyncLabel}
+          onToggleTheme={handleToggleTheme}
+          onChangeMapLayer={setMapLayer}
+          onRefreshTelemetry={() => void refreshTelemetry(true)}
+          onSaveRoute={handleSaveAdminRoute}
+          onDeleteRoute={handleDeleteAdminRoute}
+          onSaveAdvisories={handleSaveAdvisories}
+          onSaveHelpdesk={handleSaveHelpdesk}
+          onResetOverrides={handleResetOverrides}
+          onOpenRiderApp={() => navigateTo('/')}
+          onSignOut={handleAdminSignOut}
+          onShowToast={showToast}
+        />
+        {toastOverlay}
+      </>
+    );
+  }
+
   if (!session) {
     return (
       <LoginView
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onAuthenticated={handleAuthenticated}
+        onOpenAdmin={() => navigateTo('/admin')}
       />
     );
   }
@@ -533,6 +737,7 @@ export const App: React.FC = () => {
         onSelectStopFromSearch={handleSelectStopFromSearch}
         onSelectMpCity={handleSelectMpCity}
         onSignOut={handleSignOut}
+        onOpenAdmin={() => navigateTo('/admin')}
       />
 
       {/* Left Floating Drawer (Desktop) / Bottom Sheet (Mobile) */}
@@ -544,6 +749,8 @@ export const App: React.FC = () => {
         favoriteIds={favoriteIds}
         lastSyncLabel={lastSyncLabel}
         activeRegion={activeRegion}
+        advisories={effectiveAdvisories}
+        helpdeskContacts={effectiveHelpdeskContacts}
         onSelectRegion={handleSelectRegion}
         onSelectRoute={handleSelectRoute}
         onSelectStop={handleSelectStop}
@@ -555,23 +762,7 @@ export const App: React.FC = () => {
       />
 
       {/* Floating Liquid-Glass Toast */}
-      {toast && (
-        <div
-          key={toast.id}
-          role="status"
-          aria-live="polite"
-          className="liquid-glass st-toast-in pointer-events-none fixed left-1/2 top-[60px] z-40 flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium shadow-lg md:bottom-6 md:top-auto"
-        >
-          <span
-            className="h-2 w-2 shrink-0 rounded-full"
-            style={{
-              background:
-                toast.tone === 'live' ? 'var(--accent-live)' : 'var(--accent-campus)',
-            }}
-          />
-          <span className="truncate">{toast.message}</span>
-        </div>
-      )}
+      {toastOverlay}
 
       {/* Right Floating Liquid Glass Map Controls */}
       <div

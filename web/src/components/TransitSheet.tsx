@@ -31,9 +31,11 @@ import {
 } from '../data/sagarService';
 import type {
   BusStop,
+  HelpdeskContact,
   MapRegionMode,
   RouteGeometry,
   RouteWithTelemetry,
+  TransitAdvisory,
 } from '../types/transit';
 
 export type MobileSheetMode = 'peek' | 'half' | 'full';
@@ -57,6 +59,8 @@ interface TransitSheetProps {
   favoriteIds: string[];
   lastSyncLabel: string;
   activeRegion?: MapRegionMode;
+  advisories?: TransitAdvisory[];
+  helpdeskContacts?: HelpdeskContact[];
   onSelectRegion?: (region: MapRegionMode) => void;
   onSelectRoute: (routeId: string | null) => void;
   onSelectStop: (stop: BusStop) => void;
@@ -86,6 +90,8 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   favoriteIds,
   lastSyncLabel,
   activeRegion,
+  advisories = ADVISORIES,
+  helpdeskContacts = HELPDESK_CONTACTS,
   onSelectRegion,
   onSelectRoute,
   onSelectStop,
@@ -1338,7 +1344,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 >
                   Live Transport Advisories
                 </div>
-                {ADVISORIES.map((adv) => (
+                {advisories.map((adv) => (
                   <div
                     key={adv.id}
                     className="rounded-2xl p-3.5"
@@ -1370,7 +1376,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                         className="mt-2 text-xs font-semibold underline underline-offset-4"
                         style={{ color: 'var(--accent-live)' }}
                       >
-                        View Route 2 on map
+                        View Route on map
                       </button>
                     )}
                   </div>
@@ -1393,7 +1399,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                     borderColor: 'var(--glass-border)',
                   }}
                 >
-                  {HELPDESK_CONTACTS.map((c) => (
+                  {helpdeskContacts.map((c) => (
                     <div
                       key={c.phone}
                       className="flex items-center justify-between gap-3 p-3.5"

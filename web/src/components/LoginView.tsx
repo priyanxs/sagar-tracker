@@ -26,6 +26,7 @@ interface LoginViewProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onAuthenticated: (session: UserSession) => void;
+  onOpenAdmin?: () => void;
 }
 
 /** Route traced across the top of the card by a glowing bus pulse. */
@@ -54,6 +55,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   theme,
   onToggleTheme,
   onAuthenticated,
+  onOpenAdmin,
 }) => {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const leafletMapRef = useRef<L.Map | null>(null);
@@ -822,12 +824,23 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <span>View live map as guest</span>
             </button>
 
-            <p
-              className="st-rise mt-4 text-center text-[11px]"
+            <div
+              className="st-rise mt-4 flex flex-col items-center gap-1.5 text-center text-[11px]"
               style={{ color: 'var(--text-muted)', ...rise(470) }}
             >
-              Sagar Group of Institutions · Gandhi Nagar, Bhopal
-            </p>
+              <span>Sagar Group of Institutions · Gandhi Nagar, Bhopal</span>
+              {onOpenAdmin && (
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  className="inline-flex items-center gap-1 font-medium underline-offset-4 transition-opacity hover:opacity-90 hover:underline"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <span>Transport Admin Console</span>
+                  <ArrowRight size={11} />
+                </button>
+              )}
+            </div>
           </div>
         </main>
       </div>

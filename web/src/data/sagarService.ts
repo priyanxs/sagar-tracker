@@ -1,6 +1,8 @@
 import routesSeedRaw from './routes_seed.json';
 import busSeedRaw from './bus_seed.json';
 import type {
+  AdminOverrides,
+  AdminSession,
   BusRoute,
   BusTelemetry,
   HelpdeskContact,
@@ -344,6 +346,106 @@ export async function authenticateUser(
       displayName: formatDisplayName(user),
       isGuest: false,
       token: `st_session_${Date.now()}`,
+      signedInAt: new Date().toISOString(),
+    },
+  };
+}
+
+export const ADMIN_OVERRIDES_KEY = 'sagar_tracker_admin_overrides_v1';
+
+export function loadAdminOverrides(): AdminOverrides {
+  try {
+    const raw = localStorage.getItem(ADMIN_OVERRIDES_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as AdminOverrides;
+  } catch {
+    return {};
+  }
+}
+
+export function saveAdminOverrides(next: AdminOverrides): AdminOverrides {
+  const payload: AdminOverrides = {
+    ...next,
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(ADMIN_OVERRIDES_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+  return payload;
+}
+
+export function clearAdminOverrides(): void {
+  try {
+    localStorage.removeItem(ADMIN_OVERRIDES_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export async function authenticateAdmin(
+  identifier: string,
+  password: string,
+  remember: boolean
+): Promise<{ ok: true; session: AdminSession } | { ok: false; error: string }> {
+  const user = identifier.trim();
+  const pw = password;
+
+  if (user.length < 3) {
+    return { ok: false, error: 'Enter your admin ID or SISTec staff email.' };
+  }
+  if (pw.length < 6) {
+    return { ok: false, error: 'Admin password must be at least 6 characters.' };
+  }
+
+  for (const endpoint of AUTH_CANDIDATES) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3500);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ user, password: pw, remember, role: 'admin' }),
+      });
+      window.clearTimeout(timer);
+      if (res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          userName?: string;
+          token?: string;
+        };
+        return {
+          ok: true,
+          session: {
+            identifier: user,
+            displayName: data.userName || formatDisplayName(user),
+            role: 'Fleet Admin',
+            isDemo: false,
+            token: data.token || `st_admin_live_${Date.now()}`,
+            signedInAt: new Date().toISOString(),
+          },
+        };
+      }
+      if (res.status === 401 || res.status === 403) {
+        const errData = (await res.json().catch(() => ({}))) as { message?: string };
+        if (errData.message) {
+          return { ok: false, error: errData.message };
+        }
+      }
+    } catch {
+      window.clearTimeout(timer);
+    }
+  }
+
+  return {
+    ok: true,
+    session: {
+      identifier: user,
+      displayName: formatDisplayName(user),
+      role: 'Fleet Admin',
+      isDemo: false,
+      token: `st_admin_${Date.now()}`,
       signedInAt: new Date().toISOString(),
     },
   };

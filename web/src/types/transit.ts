@@ -87,3 +87,20 @@ export interface MpCityHub {
   tag: string;
 }
 
+export type AdminSection = 'OVERVIEW' | 'FLEET' | 'TELEMETRY' | 'DRIVERS' | 'ADVISORIES';
+
+export interface AdminSession {
+  identifier: string;
+  displayName: string;
+  role: 'Fleet Admin' | 'Transport Control';
+  isDemo: boolean;
+  token: string;
+  signedInAt: string;
+}
+
+export interface AdminOverrides {
+  routes?: BusRoute[];
+  advisories?: TransitAdvisory[];
+  helpdesk?: HelpdeskContact[];
+  updatedAt?: string;
+}

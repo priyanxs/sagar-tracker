@@ -8,6 +8,7 @@ import {
   MapPin,
   Moon,
   Search,
+  ShieldCheck,
   Sun,
   UserCheck,
   X,
@@ -37,6 +38,7 @@ interface TopBarProps {
   onSelectStopFromSearch: (routeId: string, stop: BusStop) => void;
   onSelectMpCity: (hub: MpCityHub) => void;
   onSignOut: () => void;
+  onOpenAdmin?: () => void;
 }
 
 const LAYER_OPTIONS: { id: MapLayerMode; label: string; hint: string }[] = [
@@ -59,6 +61,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSelectStopFromSearch,
   onSelectMpCity,
   onSignOut,
+  onOpenAdmin,
 }) => {
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -444,6 +447,19 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
+
+        {/* Admin Console shortcut */}
+        {onOpenAdmin && (
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            title="Open Fleet Admin Console (/admin)"
+            aria-label="Open Fleet Admin Console"
+            className="liquid-glass st-press flex h-10 w-10 items-center justify-center rounded-full hover:scale-105 sm:h-11 sm:w-11"
+          >
+            <ShieldCheck size={15} style={{ color: 'var(--accent-campus)' }} />
+          </button>
+        )}
 
         {/* Session / Sign out pill */}
         <div className="liquid-glass flex h-10 items-center rounded-full sm:h-11 sm:gap-2 sm:pl-3 sm:pr-1.5">
