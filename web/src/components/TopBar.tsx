@@ -338,12 +338,24 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* Right: MP Scope + Map Layer + Theme + Account */}
       <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {/* Region switcher: All MP | Bhopal | Campus */}
+        {/* Region switcher: All MP | Bhopal | Campus with gliding thumb */}
         <div
-          className="liquid-glass hidden h-11 items-center gap-1 rounded-full p-1 lg:flex"
+          className="liquid-glass relative hidden h-11 grid-cols-3 items-center rounded-full p-1 lg:grid"
           role="group"
           aria-label="Map region view"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 top-1 left-1 rounded-full shadow-sm"
+            style={{
+              width: 'calc((100% - 8px) / 3)',
+              background: 'var(--cta-bg)',
+              transform: `translateX(${
+                activeRegion === 'MP' ? 0 : activeRegion === 'CAMPUS' ? 200 : 100
+              }%)`,
+              transition: 'transform 320ms cubic-bezier(0.22, 1.15, 0.36, 1)',
+            }}
+          />
           {(
             [
               { id: 'MP', label: 'All MP' },
@@ -357,9 +369,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectRegion(item.id)}
-                className="rounded-full px-3 py-1.5 text-xs font-semibold transition-all"
+                className="relative z-10 min-w-[82px] rounded-full px-3 py-1.5 text-center text-xs font-semibold transition-colors duration-200"
                 style={{
-                  background: active ? 'var(--cta-bg)' : 'transparent',
                   color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
                 }}
               >

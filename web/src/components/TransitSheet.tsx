@@ -361,7 +361,10 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const combinedAsideStyle: React.CSSProperties | undefined = !isDesktop
     ? dragHeightPx !== null
       ? { height: `${Math.round(dragHeightPx)}px`, transition: 'none', willChange: 'height' }
-      : { transition: 'height 300ms cubic-bezier(0.22, 1, 0.36, 1), top 300ms cubic-bezier(0.22, 1, 0.36, 1)' }
+      : {
+          transition:
+            'height 360ms cubic-bezier(0.2, 1.16, 0.34, 1), top 360ms cubic-bezier(0.2, 1.16, 0.34, 1)',
+        }
     : panelStyle;
 
   return (
@@ -1330,7 +1333,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                       <button
                         type="button"
                         onClick={() => handlePickRoute(route.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-150 group-hover:translate-x-0.5"
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.22,1.2,0.36,1)] group-hover:translate-x-1"
                       >
                         <span
                           className="font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-transform duration-150 group-hover:scale-105"

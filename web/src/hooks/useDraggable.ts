@@ -19,27 +19,27 @@ const MIN_VISIBLE = 96;
 
 /* Motion constants, in px per frame at 60fps. A flick glides effortlessly and
    slows under gentle friction; past an edge the panel is pulled back on a spring. */
-const FRICTION = 0.948;
-const EDGE_STIFFNESS = 0.14;
-const EDGE_DAMPING = 0.76;
-const REST_SPEED = 0.025;
-const OVERSHOOT = 0.36;
-const MAX_FLICK = 48;
+const FRICTION = 0.96;
+const EDGE_STIFFNESS = 0.12;
+const EDGE_DAMPING = 0.78;
+const REST_SPEED = 0.02;
+const OVERSHOOT = 0.42;
+const MAX_FLICK = 52;
 /** Velocity is measured over this window, so one stuttered frame can't skew it. */
 const VELOCITY_WINDOW_MS = 75;
 
 /* Jelly: the panel leans and stretches with its motion, then wobbles back to
    shape on an underdamped spring. Displacement is spring travel, not screen px. */
-const JIGGLE_FOLLOW = 0.3;
-const JIGGLE_STIFFNESS = 0.2;
-const JIGGLE_DAMPING = 0.85;
-const JIGGLE_KICK = 0.42;
-const JIGGLE_MAX = 30;
-const JELLY_DEFORM = 0.002;
-const TILT_PER_PX = 0.048;
+const JIGGLE_FOLLOW = 0.32;
+const JIGGLE_STIFFNESS = 0.18;
+const JIGGLE_DAMPING = 0.84;
+const JIGGLE_KICK = 0.45;
+const JIGGLE_MAX = 32;
+const JELLY_DEFORM = 0.0022;
+const TILT_PER_PX = 0.052;
 /* Snap-home rides the same kind of spring, so it lands with a wobble. */
-const HOME_STIFFNESS = 0.13;
-const HOME_DAMPING = 0.81;
+const HOME_STIFFNESS = 0.11;
+const HOME_DAMPING = 0.80;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
