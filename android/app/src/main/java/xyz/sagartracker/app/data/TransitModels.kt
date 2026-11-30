@@ -27,10 +27,90 @@ enum class MapStyle(val label: String) {
     SATELLITE("Satellite")
 }
 
+enum class MapRegionPreset(val label: String) {
+    CAMPUS("SISTec"),
+    BHOPAL("Bhopal"),
+    MP("All MP")
+}
+
+enum class ExploreSheetTab(val label: String) {
+    ROUTES("Routes"),
+    NEARBY("Nearby"),
+    LIVE("Live"),
+    PINNED("Pinned")
+}
+
+enum class TripPlannerMode(val label: String) {
+    NEARBY("Nearby Buses"),
+    DISPERSAL("Dispersal · Go Home")
+}
+
+enum class MapPickTarget {
+    NEARBY_ORIGIN,
+    DISPERSAL_DESTINATION
+}
+
+enum class PlaceKind {
+    LANDMARK,
+    STOP,
+    HUB,
+    CUSTOM
+}
+
 @Immutable
 data class LatLngPoint(
     val lat: Double,
     val lng: Double
+)
+
+@Immutable
+data class OriginPoint(
+    val lat: Double,
+    val lng: Double,
+    val label: String,
+    val isLiveGps: Boolean = false
+)
+
+@Immutable
+data class PlaceCandidate(
+    val id: String,
+    val name: String,
+    val subtitle: String,
+    val lat: Double,
+    val lng: Double,
+    val kind: PlaceKind = PlaceKind.LANDMARK
+)
+
+@Immutable
+data class PlannedTrip(
+    val id: String,
+    val mode: TripPlannerMode,
+    val route: BusRoute,
+    val originLabel: String,
+    val originLat: Double,
+    val originLng: Double,
+    val boardLabel: String,
+    val boardLat: Double,
+    val boardLng: Double,
+    val boardStop: RouteStop?,
+    val dropLabel: String,
+    val dropLat: Double,
+    val dropLng: Double,
+    val dropStop: RouteStop?,
+    val destinationLabel: String,
+    val destinationLat: Double,
+    val destinationLng: Double,
+    val walkToBoardKm: Double,
+    val walkToBoardMin: Int,
+    val walkFromDropKm: Double,
+    val walkFromDropMin: Int,
+    val busLiveDistKm: Double?,
+    val rideMin: Int,
+    val totalMin: Int,
+    val intermediateStops: List<RouteStop>,
+    val scheduledTime: String,
+    val useAutoAfterDrop: Boolean,
+    val autoFromDropMin: Int
 )
 
 @Immutable

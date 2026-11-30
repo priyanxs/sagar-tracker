@@ -10,23 +10,13 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #F5F5F7;
+      background: #F6F7FB;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
     }
-    body.dark, body.dark #map { background: #000000; }
+    body.dark, body.dark #map { background: #0A0E17; }
     .leaflet-control-attribution { display: none !important; }
     body.map-dark-tiles .leaflet-tile-pane {
-      filter: invert(93%) hue-rotate(180deg) brightness(95%) contrast(92%) saturate(75%);
-    }
-
-    /* Subtle Google Maps attribution pill */
-    .google-badge {
-      position: fixed;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 600;
-      display: none;
+      filter: invert(93%) hue-rotate(180deg) brightness(94%) contrast(92%) saturate(78%);
     }
 
     /* Campus marker */
@@ -40,22 +30,22 @@
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      background: var(--accent, #0071E3);
+      background: var(--accent, #059669);
       border: 2.5px solid #FFFFFF;
-      box-shadow: 0 2px 10px var(--accent-glow, rgba(0, 113, 227, 0.45));
+      box-shadow: 0 2px 10px var(--accent-glow, rgba(5, 150, 105, 0.45));
       flex-shrink: 0;
     }
     .campus-pill {
       padding: 3.5px 9px;
       border-radius: 999px;
       font-size: 10.5px;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: -0.1px;
-      color: var(--pill-fg, #1D1D1F);
-      background: var(--pill-bg, rgba(255, 255, 255, 0.94));
-      border: 0.8px solid var(--pill-border, rgba(29, 29, 31, 0.12));
+      color: var(--pill-fg, #0F172A);
+      background: var(--pill-bg, #FFFFFF);
+      border: 0.8px solid var(--pill-border, rgba(15, 23, 42, 0.14));
       white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
     }
 
     /* Stop nodes */
@@ -64,57 +54,76 @@
       height: 11px;
       border-radius: 50%;
       background: var(--stop-bg, #FFFFFF);
-      border: 2.5px solid var(--accent, #0071E3);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      border: 2.5px solid var(--accent, #059669);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
       transition: transform 0.18s ease;
     }
     .stop-node.is-selected {
-      width: 15px;
-      height: 15px;
-      background: var(--accent, #0071E3);
+      width: 16px;
+      height: 16px;
+      background: var(--accent, #059669);
       border: 3px solid #FFFFFF;
-      box-shadow: 0 0 14px var(--accent-glow, rgba(0, 113, 227, 0.55));
+      box-shadow: 0 0 14px var(--accent-glow, rgba(5, 150, 105, 0.6));
     }
     .stop-node.is-start {
       width: 13px;
       height: 13px;
-      background: var(--accent, #0071E3);
+      background: var(--accent, #059669);
       border: 2.5px solid #FFFFFF;
     }
+
+    /* Trip overlay pins */
+    .trip-pin {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+    }
+    .trip-pin.origin { background: #2563EB; }
+    .trip-pin.walk-stop { background: #D97706; }
+    .trip-pin.dest { background: #059669; }
 
     /* Fleet bus markers */
     .bus-chip {
       display: inline-flex;
       align-items: center;
       gap: 4.5px;
-      padding: 3.5px 8px;
+      padding: 3.5px 8.5px;
       border-radius: 999px;
       font-size: 10.5px;
-      font-weight: 600;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.1px;
-      color: #1D1D1F;
-      background: rgba(255, 255, 255, 0.95);
-      border: 0.8px solid rgba(29, 29, 31, 0.14);
+      color: #0F172A;
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 23, 42, 0.16);
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
       white-space: nowrap;
       transform: translate(-50%, -50%);
     }
     .bus-chip.is-dark {
-      color: #F5F5F7;
-      background: rgba(29, 29, 31, 0.94);
+      color: #F8FAFC;
+      background: #111827;
       border-color: rgba(255, 255, 255, 0.18);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
     }
     .bus-chip.is-selected {
-      padding: 4.5px 10px;
-      font-size: 11px;
-      font-weight: 700;
+      padding: 4.5px 10.5px;
+      font-size: 11.5px;
+      font-weight: 800;
       border-width: 2px;
       border-color: #FFFFFF;
-      background: var(--bus-color, #0071E3);
+      background: var(--bus-color, #059669);
       color: #FFFFFF;
-      box-shadow: 0 0 0 4px var(--bus-ring, rgba(0, 113, 227, 0.25)), 0 6px 16px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 0 0 4px var(--bus-ring, rgba(5, 150, 105, 0.28)), 0 6px 16px rgba(0, 0, 0, 0.32);
       z-index: 900;
     }
     .bus-dot {
@@ -133,13 +142,12 @@
     const CAMPUS_LNG = 77.33955;
 
     const map = L.map('map', {
-      center: [23.2839, 77.3750],
+      center: [23.2780, 77.3850],
       zoom: 12,
       zoomControl: false,
       attributionControl: false
     });
 
-    // Free, keyless Google Maps tile endpoints
     const TILE_CONFIGS = {
       STREETS: {
         url: 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
@@ -162,6 +170,7 @@
     let currentTileLayer = null;
     let currentStyle = 'STREETS';
     let isDarkTheme = false;
+    let pickModeActive = false;
 
     function setMapStyle(style) {
       const cfg = TILE_CONFIGS[style] || TILE_CONFIGS.STREETS;
@@ -176,11 +185,11 @@
 
     const campusPerimeter = L.circle([CAMPUS_LAT, CAMPUS_LNG], {
       radius: 260,
-      color: '#0071E3',
+      color: '#059669',
       weight: 1.5,
       opacity: 0.45,
-      fillColor: '#0071E3',
-      fillOpacity: 0.1
+      fillColor: '#059669',
+      fillOpacity: 0.12
     }).addTo(map);
 
     const campusMarker = L.marker([CAMPUS_LAT, CAMPUS_LNG], {
@@ -194,10 +203,11 @@
     }).addTo(map);
 
     campusMarker.on('click', () => {
-      map.flyTo([CAMPUS_LAT, CAMPUS_LNG], 15, { duration: 0.6 });
+      map.flyTo([CAMPUS_LAT, CAMPUS_LNG], 15, { duration: 0.55 });
     });
 
     const routeLayer = L.layerGroup().addTo(map);
+    const tripLayer = L.layerGroup().addTo(map);
     const fleetLayer = L.layerGroup().addTo(map);
     const busMarkers = new Map();
 
@@ -207,9 +217,10 @@
     let lastSelectedStopIdx = -1;
     let lastRouteData = null;
     let lastHasGeometry = false;
+    let lastTripKey = null;
 
     function getAccent() {
-      return isDarkTheme ? '#2997FF' : '#0071E3';
+      return isDarkTheme ? '#10E88A' : '#059669';
     }
 
     function setThemeMode(dark) {
@@ -218,21 +229,21 @@
       const root = document.documentElement.style;
       const accent = getAccent();
       root.setProperty('--accent', accent);
-      root.setProperty('--accent-glow', isDarkTheme ? 'rgba(41, 151, 255, 0.5)' : 'rgba(0, 113, 227, 0.42)');
-      root.setProperty('--pill-bg', isDarkTheme ? 'rgba(29, 29, 31, 0.94)' : 'rgba(255, 255, 255, 0.95)');
-      root.setProperty('--pill-fg', isDarkTheme ? '#F5F5F7' : '#1D1D1F');
-      root.setProperty('--pill-border', isDarkTheme ? 'rgba(255, 255, 255, 0.16)' : 'rgba(29, 29, 31, 0.12)');
-      root.setProperty('--stop-bg', isDarkTheme ? '#1D1D1F' : '#FFFFFF');
+      root.setProperty('--accent-glow', isDarkTheme ? 'rgba(16, 232, 138, 0.52)' : 'rgba(5, 150, 105, 0.42)');
+      root.setProperty('--pill-bg', isDarkTheme ? '#111827' : '#FFFFFF');
+      root.setProperty('--pill-fg', isDarkTheme ? '#F8FAFC' : '#0F172A');
+      root.setProperty('--pill-border', isDarkTheme ? 'rgba(255, 255, 255, 0.18)' : 'rgba(15, 23, 42, 0.14)');
+      root.setProperty('--stop-bg', isDarkTheme ? '#111827' : '#FFFFFF');
       campusPerimeter.setStyle({ color: accent, fillColor: accent });
       if (lastRouteData) renderRoute(lastRouteData, false);
       renderFleet();
     }
 
     function statusColor(status, freshness) {
-      if (status === 'Moving') return isDarkTheme ? '#30D158' : '#248A3D';
-      if (status === 'Idle') return isDarkTheme ? '#FF9F0A' : '#B25000';
-      if (freshness === 'Fresh') return isDarkTheme ? '#2997FF' : '#0071E3';
-      return '#86868B';
+      if (status === 'Moving') return isDarkTheme ? '#10E88A' : '#059669';
+      if (status === 'Idle') return isDarkTheme ? '#FBBF24' : '#D97706';
+      if (freshness === 'Fresh') return isDarkTheme ? '#60A5FA' : '#2563EB';
+      return '#64748B';
     }
 
     function renderRoute(routeData, shouldFit) {
@@ -248,7 +259,7 @@
       if (polyPoints.length >= 2) {
         L.polyline(polyPoints, {
           color: accent,
-          weight: 8,
+          weight: 9,
           opacity: 0.18,
           lineCap: 'round',
           lineJoin: 'round'
@@ -256,16 +267,16 @@
 
         const line = L.polyline(polyPoints, {
           color: accent,
-          weight: 4,
-          opacity: 0.94,
+          weight: 4.5,
+          opacity: 0.95,
           lineCap: 'round',
           lineJoin: 'round'
         }).addTo(routeLayer);
 
         if (shouldFit) {
           map.fitBounds(line.getBounds(), {
-            paddingTopLeft: [28, 125],
-            paddingBottomRight: [28, 240],
+            paddingTopLeft: [28, 120],
+            paddingBottomRight: [28, 280],
             maxZoom: 15,
             animate: true
           });
@@ -283,17 +294,73 @@
           icon: L.divIcon({
             className: '',
             html: `<div class="${cls}"></div>`,
-            iconSize: isSelected ? [15, 15] : [11, 11],
-            iconAnchor: isSelected ? [7.5, 7.5] : [5.5, 5.5]
+            iconSize: isSelected ? [16, 16] : [11, 11],
+            iconAnchor: isSelected ? [8, 8] : [5.5, 5.5]
           })
         }).addTo(routeLayer);
 
         marker.on('click', () => {
+          if (pickModeActive) return;
           if (window.AndroidBridge && window.AndroidBridge.onStopClicked) {
             window.AndroidBridge.onStopClicked(idx);
           }
         });
       });
+    }
+
+    function renderTripOverlay(trip) {
+      tripLayer.clearLayers();
+      if (!trip) {
+        lastTripKey = null;
+        return;
+      }
+
+      const key = `${trip.mode}:${trip.walkStartLat},${trip.walkStartLng}->${trip.walkEndLat},${trip.walkEndLng}`;
+      const isNewTrip = key !== lastTripKey;
+      lastTripKey = key;
+
+      const walkPoints = [[trip.walkStartLat, trip.walkStartLng], [trip.walkEndLat, trip.walkEndLng]];
+      L.polyline(walkPoints, {
+        color: '#F59E0B',
+        weight: 4.5,
+        opacity: 0.95,
+        dashArray: '7, 8',
+        lineCap: 'round'
+      }).addTo(tripLayer);
+
+      const startCls = trip.mode === 'NEARBY' ? 'origin' : 'walk-stop';
+      const endCls = trip.mode === 'NEARBY' ? 'walk-stop' : 'dest';
+
+      L.marker([trip.walkStartLat, trip.walkStartLng], {
+        zIndexOffset: 950,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="trip-pin ${startCls}">${trip.walkStartLabel}</div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        })
+      }).addTo(tripLayer);
+
+      L.marker([trip.walkEndLat, trip.walkEndLng], {
+        zIndexOffset: 960,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="trip-pin ${endCls}">${trip.walkEndLabel}</div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        })
+      }).addTo(tripLayer);
+
+      if (isNewTrip) {
+        const bounds = L.latLngBounds(walkPoints);
+        bounds.extend([CAMPUS_LAT, CAMPUS_LNG]);
+        map.fitBounds(bounds, {
+          paddingTopLeft: [40, 130],
+          paddingBottomRight: [40, 290],
+          maxZoom: 15,
+          animate: true
+        });
+      }
     }
 
     function renderFleet() {
@@ -323,6 +390,7 @@
             icon: L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] })
           }).addTo(fleetLayer);
           m.on('click', () => {
+            if (pickModeActive) return;
             if (window.AndroidBridge && window.AndroidBridge.onBusClicked) {
               window.AndroidBridge.onBusClicked(bus.id);
             }
@@ -339,6 +407,13 @@
       }
     }
 
+    map.on('click', (e) => {
+      if (!pickModeActive) return;
+      if (window.AndroidBridge && window.AndroidBridge.onMapPicked) {
+        window.AndroidBridge.onMapPicked(e.latlng.lat, e.latlng.lng);
+      }
+    });
+
     window.updateMapState = function(payload) {
       try {
         const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
@@ -351,16 +426,28 @@
         lastSelectedStopIdx = typeof data.selectedStopIndex === 'number' ? data.selectedStopIndex : -1;
         lastShowAll = data.showAllBuses !== false;
         lastFleetData = data.fleet || [];
+        pickModeActive = !!data.pickMode;
 
         if (data.mapStyle) setMapStyle(data.mapStyle);
         if (typeof data.isDark === 'boolean') setThemeMode(data.isDark);
 
         if (data.selectedRoute) {
-          renderRoute(data.selectedRoute, routeChanged || (gotNewGeometry && !stopChanged));
+          renderRoute(data.selectedRoute, !data.tripOverlay && (routeChanged || (gotNewGeometry && !stopChanged)));
         }
+        renderTripOverlay(data.tripOverlay || null);
         renderFleet();
       } catch (e) {
         console.error('updateMapState error', e);
+      }
+    };
+
+    window.focusRegion = function(region) {
+      if (region === 'CAMPUS') {
+        map.flyTo([CAMPUS_LAT, CAMPUS_LNG], 14.8, { duration: 0.55 });
+      } else if (region === 'MP') {
+        map.flyTo([23.38, 77.45], 9.2, { duration: 0.65 });
+      } else {
+        map.flyTo([23.265, 77.405], 12.1, { duration: 0.55 });
       }
     };
 
@@ -373,7 +460,7 @@
     };
 
     window.focusCampus = function() {
-      map.flyTo([CAMPUS_LAT, CAMPUS_LNG], 14.5, { duration: 0.55 });
+      map.flyTo([CAMPUS_LAT, CAMPUS_LNG], 14.8, { duration: 0.55 });
     };
 
     window.zoomIn = function() { map.zoomIn(); };
@@ -393,8 +480,8 @@
       }
     };
 
-    setMapStyle('STREETS');
-    setThemeMode(false);
+    setMapStyle('DARK');
+    setThemeMode(true);
 
     if (window.AndroidBridge && window.AndroidBridge.onMapReady) {
       window.AndroidBridge.onMapReady();

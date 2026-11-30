@@ -1,42 +1,49 @@
 package xyz.sagartracker.app
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.SupportAgent
-import androidx.compose.material.icons.rounded.DirectionsBus
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.automirrored.outlined.AltRoute
+import androidx.compose.material.icons.automirrored.rounded.AltRoute
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,12 +58,11 @@ import xyz.sagartracker.app.navigation.LoginRoute
 import xyz.sagartracker.app.navigation.MainShellRoute
 import xyz.sagartracker.app.navigation.MainTab
 import xyz.sagartracker.app.ui.components.SagarBrandLogoBadge
-import xyz.sagartracker.app.ui.screens.account.AccountScreen
-import xyz.sagartracker.app.ui.screens.alerts.AlertsScreen
 import xyz.sagartracker.app.ui.screens.auth.LoginScreen
-import xyz.sagartracker.app.ui.screens.helpdesk.HelpdeskScreen
-import xyz.sagartracker.app.ui.screens.routes.RoutesDirectoryScreen
-import xyz.sagartracker.app.ui.screens.track.LiveTrackScreen
+import xyz.sagartracker.app.ui.screens.explore.ExploreScreen
+import xyz.sagartracker.app.ui.screens.hub.FleetHubScreen
+import xyz.sagartracker.app.ui.screens.planner.TripPlannerScreen
+import xyz.sagartracker.app.ui.theme.LocalSagarColors
 import xyz.sagartracker.app.ui.theme.SagarTrackerTheme
 
 private data class NavTabMeta(
@@ -66,11 +72,9 @@ private data class NavTabMeta(
 )
 
 private val mainTabs = listOf(
-    NavTabMeta(MainTab.LIVE_TRACK, Icons.Rounded.Map, Icons.Outlined.Map),
-    NavTabMeta(MainTab.ROUTES, Icons.Rounded.DirectionsBus, Icons.Outlined.DirectionsBus),
-    NavTabMeta(MainTab.ALERTS, Icons.Rounded.Notifications, Icons.Outlined.Notifications),
-    NavTabMeta(MainTab.HELPDESK, Icons.Rounded.SupportAgent, Icons.Outlined.SupportAgent),
-    NavTabMeta(MainTab.ACCOUNT, Icons.Rounded.Person, Icons.Outlined.Person),
+    NavTabMeta(MainTab.EXPLORE, Icons.Rounded.Explore, Icons.Outlined.Explore),
+    NavTabMeta(MainTab.PLAN_TRIP, Icons.AutoMirrored.Rounded.AltRoute, Icons.AutoMirrored.Outlined.AltRoute),
+    NavTabMeta(MainTab.HUB, Icons.Rounded.GridView, Icons.Outlined.GridView),
 )
 
 @Composable
@@ -92,6 +96,7 @@ fun SagarTrackerApp(
             composable<LoginRoute> {
                 LoginScreen(
                     themeMode = uiState.themeMode,
+                    routeCount = uiState.routes.size,
                     onToggleTheme = viewModel::toggleThemeMode,
                     onSignInSuccess = { identifier, rememberMe ->
                         viewModel.signIn(identifier, rememberMe)
@@ -131,74 +136,29 @@ private fun MainShell(
     viewModel: SagarFleetViewModel,
     onSignOut: () -> Unit,
 ) {
-    BackHandler(enabled = uiState.activeTab != MainTab.LIVE_TRACK) {
-        viewModel.selectTab(MainTab.LIVE_TRACK)
+    BackHandler(enabled = uiState.mapPickTarget != null || uiState.inspectingRouteId != null || uiState.activeTab != MainTab.EXPLORE) {
+        when {
+            uiState.mapPickTarget != null -> viewModel.cancelMapPick()
+            uiState.inspectingRouteId != null && uiState.activeTab == MainTab.EXPLORE -> viewModel.closeRouteInspector()
+            else -> viewModel.selectTab(MainTab.EXPLORE)
+        }
     }
 
     val useRail = windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact
     val urgentAlertsCount = uiState.advisories.count(TransitAdvisory::isUrgent)
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (!useRail) {
-                Column {
-                    HorizontalDivider(
-                        thickness = 0.6.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 0.dp,
-                    ) {
-                        mainTabs.forEach { (tab, selectedIcon, unselectedIcon) ->
-                            val selected = uiState.activeTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { viewModel.selectTab(tab) },
-                                icon = {
-                                    val icon = if (selected) selectedIcon else unselectedIcon
-                                    if ((tab == MainTab.ALERTS) && (urgentAlertsCount > 0)) {
-                                        BadgedBox(badge = { Badge { Text(urgentAlertsCount.toString()) } }) {
-                                            Icon(icon, contentDescription = tab.label)
-                                        }
-                                    } else {
-                                        Icon(icon, contentDescription = tab.label)
-                                    }
-                                },
-                                label = {
-                                    Text(
-                                        text = tab.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
-        },
-    ) { innerPadding ->
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Row(modifier = Modifier.fillMaxSize()) {
             if (useRail) {
                 NavigationRail(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     header = {
                         Box(modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)) {
-                            SagarBrandLogoBadge()
+                            SagarBrandLogoBadge(size = 42.dp)
                         }
                     },
                 ) {
@@ -219,18 +179,31 @@ private fun MainShell(
                 }
             }
 
-            Crossfade(
+            AnimatedContent(
                 targetState = uiState.activeTab,
-                label = "main_tab_crossfade",
-                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(160))
+                },
+                label = "main_tab_switch",
+                modifier = Modifier.weight(1f)
             ) { tab ->
                 when (tab) {
-                    MainTab.LIVE_TRACK -> LiveTrackScreen(
+                    MainTab.EXPLORE -> ExploreScreen(
                         routes = uiState.routes,
+                        filteredRoutes = uiState.filteredRoutes,
+                        nearbyPlans = uiState.nearbyBusPlans,
+                        plannerOrigin = uiState.plannerOrigin,
                         selectedRoute = uiState.selectedRoute,
+                        inspectingRoute = uiState.inspectingRoute,
                         selectedStop = uiState.selectedStop,
+                        activeTripPreview = uiState.activeTripPreview,
+                        mapPickTarget = uiState.mapPickTarget,
+                        exploreSheetTab = uiState.exploreSheetTab,
+                        routeSearchQuery = uiState.routeSearchQuery,
+                        activeRouteFilter = uiState.activeRouteFilter,
                         showAllBuses = uiState.showAllBusesOnMap,
                         mapStyle = uiState.mapStyle,
+                        mapRegion = uiState.mapRegion,
                         themeMode = uiState.themeMode,
                         isLiveConnected = uiState.isLiveConnected,
                         lastSyncedLabel = uiState.lastSyncedLabel,
@@ -238,77 +211,188 @@ private fun MainShell(
                         onRefreshNow = viewModel::refreshLiveNow,
                         onToggleTheme = viewModel::toggleThemeMode,
                         onCycleMapStyle = viewModel::cycleMapStyle,
+                        onSelectMapRegion = viewModel::selectMapRegion,
                         onToggleShowAllBuses = viewModel::toggleShowAllBuses,
-                        onSelectRoute = viewModel::selectRouteOnMap,
-                        onSelectStop = viewModel::selectStop,
-                        onOpenDirectory = { viewModel.selectTab(MainTab.ROUTES) },
-                    )
-
-                    MainTab.ROUTES -> RoutesDirectoryScreen(
-                        allRoutes = uiState.routes,
-                        filteredRoutes = uiState.filteredRoutes,
-                        selectedRouteId = uiState.selectedRouteId,
-                        searchQuery = uiState.routeSearchQuery,
-                        activeFilter = uiState.activeRouteFilter,
-                        expandedRouteIds = uiState.expandedRouteIds,
-                        themeMode = uiState.themeMode,
-                        freshCount = uiState.freshCount,
-                        onRefreshNow = viewModel::refreshLiveNow,
-                        onToggleTheme = viewModel::toggleThemeMode,
+                        onSelectExploreTab = viewModel::selectExploreSheetTab,
                         onSearchChange = viewModel::updateRouteSearch,
                         onFilterSelect = viewModel::selectRouteFilter,
-                        onToggleExpand = viewModel::toggleRouteExpanded,
+                        onSelectRouteOnMap = viewModel::selectRouteOnMap,
+                        onOpenRouteInspector = viewModel::openRouteInspector,
+                        onCloseRouteInspector = viewModel::closeRouteInspector,
                         onToggleFavorite = viewModel::toggleFavorite,
-                        onTrackLive = viewModel::selectRouteAndTrack,
-                        onPreviewStop = { route, stop ->
-                            viewModel.selectRouteAndTrack(route.id)
-                            viewModel.selectStop(stop)
-                        },
+                        onSelectStop = viewModel::selectStop,
+                        onClearTripPreview = viewModel::clearTripPreview,
+                        onOpenTripPlanner = { viewModel.selectTab(MainTab.PLAN_TRIP) },
+                        onCancelMapPick = viewModel::cancelMapPick,
+                        onConfirmMapPick = viewModel::confirmMapPickedLocation,
                     )
 
-                    MainTab.ALERTS -> AlertsScreen(
-                        advisories = uiState.filteredAdvisories,
-                        selectedCategory = uiState.selectedAdvisoryCategory,
-                        boardingReminderEnabled = uiState.boardingReminderEnabled,
-                        delayAlertsEnabled = uiState.delayAlertsEnabled,
+                    MainTab.PLAN_TRIP -> TripPlannerScreen(
+                        plannerMode = uiState.plannerMode,
+                        plannerOrigin = uiState.plannerOrigin,
+                        isLocatingGps = uiState.isLocatingGps,
+                        locationStatusNote = uiState.locationStatusNote,
+                        nearbyPlans = uiState.nearbyBusPlans,
+                        dispersalQuery = uiState.dispersalQuery,
+                        dispersalDestination = uiState.dispersalDestination,
+                        placeSuggestions = uiState.placeSuggestions,
+                        dispersalPlans = uiState.dispersalPlans,
                         themeMode = uiState.themeMode,
                         onToggleTheme = viewModel::toggleThemeMode,
-                        onSelectCategory = viewModel::selectAdvisoryCategory,
+                        onSelectMode = viewModel::selectPlannerMode,
+                        onSetOrigin = viewModel::setPlannerOrigin,
+                        onSetLocatingGps = viewModel::setLocatingGps,
+                        onDispersalQueryChange = viewModel::updateDispersalQuery,
+                        onSelectDispersalDestination = viewModel::selectDispersalDestination,
+                        onClearDispersalDestination = viewModel::clearDispersalDestination,
+                        onStartMapPick = viewModel::startMapPick,
+                        onPreviewTripOnMap = viewModel::previewTripOnMap,
+                        onTrackRouteLive = viewModel::selectRouteAndTrack,
+                    )
+
+                    MainTab.HUB -> FleetHubScreen(
+                        routes = uiState.routes,
+                        pinnedRoutes = uiState.pinnedRoutes,
+                        advisories = uiState.filteredAdvisories,
+                        selectedAdvisoryCategory = uiState.selectedAdvisoryCategory,
+                        boardingReminderEnabled = uiState.boardingReminderEnabled,
+                        delayAlertsEnabled = uiState.delayAlertsEnabled,
+                        helpdeskSearchQuery = uiState.helpdeskSearchQuery,
+                        userIdentifier = uiState.userIdentifier,
+                        isGuestMode = uiState.isGuestMode,
+                        isLiveConnected = uiState.isLiveConnected,
+                        lastSyncedLabel = uiState.lastSyncedLabel,
+                        movingCount = uiState.movingCount,
+                        freshCount = uiState.freshCount,
+                        themeMode = uiState.themeMode,
+                        onSelectAdvisoryCategory = viewModel::selectAdvisoryCategory,
                         onToggleBoardingReminder = viewModel::setBoardingReminder,
                         onToggleDelayAlerts = viewModel::setDelayAlerts,
-                        onOpenRoute = { routeNo ->
+                        onSearchChange = viewModel::updateHelpdeskSearch,
+                        onSelectThemeMode = viewModel::setThemeMode,
+                        onTrackRoute = viewModel::selectRouteAndTrack,
+                        onTrackRouteNumber = { routeNo ->
                             val target = uiState.routes.firstOrNull { it.routeNumber == routeNo }
                             if (target != null) {
                                 viewModel.selectRouteAndTrack(target.id)
                             } else {
-                                viewModel.selectTab(MainTab.ROUTES)
+                                viewModel.selectTab(MainTab.EXPLORE)
                             }
                         },
-                    )
-
-                    MainTab.HELPDESK -> HelpdeskScreen(
-                        routes = uiState.routes,
-                        searchQuery = uiState.helpdeskSearchQuery,
-                        userIdentifier = uiState.userIdentifier,
-                        isGuestMode = uiState.isGuestMode,
-                        themeMode = uiState.themeMode,
-                        onSearchChange = viewModel::updateHelpdeskSearch,
-                        onSelectThemeMode = viewModel::setThemeMode,
                         onSignOut = onSignOut,
                     )
+                }
+            }
+        }
 
-                    MainTab.ACCOUNT -> AccountScreen(
-                        userIdentifier = uiState.userIdentifier,
-                        isGuestMode = uiState.isGuestMode,
-                        rememberedSession = uiState.rememberedSession,
-                        isLiveConnected = uiState.isLiveConnected,
-                        lastSyncedLabel = uiState.lastSyncedLabel,
-                        selectedRoute = uiState.selectedRoute,
-                        mapStyle = uiState.mapStyle,
-                        themeMode = uiState.themeMode,
-                        onSelectThemeMode = viewModel::setThemeMode,
-                        onSignOut = onSignOut,
-                    )
+        // Floating Pill Navigation Dock (Phone/Compact)
+        if (!useRail && uiState.mapPickTarget == null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.background.copy(alpha = 0f),
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
+                            )
+                        )
+                    ),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                FloatingBottomPillDock(
+                    activeTab = uiState.activeTab,
+                    urgentAlertsCount = urgentAlertsCount,
+                    onSelectTab = viewModel::selectTab,
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingBottomPillDock(
+    activeTab: MainTab,
+    urgentAlertsCount: Int,
+    onSelectTab: (MainTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sagarColors = LocalSagarColors.current
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 420.dp),
+        shape = CircleShape,
+        color = sagarColors.glassSurface,
+        border = BorderStroke(1.dp, sagarColors.glassBorder),
+        shadowElevation = 14.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            mainTabs.forEach { (tab, selectedIcon, unselectedIcon) ->
+                val isSelected = activeTab == tab
+                val bg by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                    animationSpec = tween(200),
+                    label = "dock_bg"
+                )
+                val fg by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = tween(200),
+                    label = "dock_fg"
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onSelectTab(tab) }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val icon = if (isSelected) selectedIcon else unselectedIcon
+                        Box {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = tab.label,
+                                tint = fg,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            if (tab == MainTab.HUB && urgentAlertsCount > 0 && !isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(6.5.dp)
+                                        .clip(CircleShape)
+                                        .background(sagarColors.warningAmber)
+                                )
+                            }
+                        }
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = fg
+                        )
+                    }
                 }
             }
         }

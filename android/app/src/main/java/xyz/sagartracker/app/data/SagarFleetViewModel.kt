@@ -35,27 +35,42 @@ data class SagarAppUiState(
     val isGuestMode: Boolean = false,
     val rememberedSession: Boolean = false,
     val userIdentifier: String = "",
-    val themeMode: SagarThemeMode = SagarThemeMode.LIGHT,
-    val activeTab: MainTab = MainTab.LIVE_TRACK,
+    val themeMode: SagarThemeMode = SagarThemeMode.DARK,
+    val activeTab: MainTab = MainTab.EXPLORE,
     val routes: List<BusRoute> = emptyList(),
     val selectedRouteId: String = "route_01",
+    val inspectingRouteId: String? = null,
     val selectedStop: RouteStop? = null,
-    val mapStyle: MapStyle = MapStyle.STREETS,
+    val mapStyle: MapStyle = MapStyle.DARK,
+    val mapRegion: MapRegionPreset = MapRegionPreset.BHOPAL,
     val showAllBusesOnMap: Boolean = true,
+    val exploreSheetTab: ExploreSheetTab = ExploreSheetTab.ROUTES,
     val isLiveConnected: Boolean = false,
     val isRefreshing: Boolean = false,
     val lastSyncedLabel: String = "Cached",
     val routeSearchQuery: String = "",
     val activeRouteFilter: RouteFilter = RouteFilter.ALL,
-    val expandedRouteIds: Set<String> = emptySet(),
     val advisories: List<TransitAdvisory> = SagarFleetRepository.initialAdvisories,
     val selectedAdvisoryCategory: AdvisoryCategory? = null,
     val boardingReminderEnabled: Boolean = true,
     val delayAlertsEnabled: Boolean = true,
-    val helpdeskSearchQuery: String = ""
+    val helpdeskSearchQuery: String = "",
+    // Multimodal Trip Planner state
+    val plannerMode: TripPlannerMode = TripPlannerMode.NEARBY,
+    val plannerOrigin: OriginPoint = OriginPoint(23.2356, 77.4017, "New Market (Default)"),
+    val isLocatingGps: Boolean = false,
+    val locationStatusNote: String? = null,
+    val dispersalQuery: String = "",
+    val dispersalDestination: PlaceCandidate? = null,
+    val remotePlaceSuggestions: List<PlaceCandidate> = emptyList(),
+    val activeTripPreview: PlannedTrip? = null,
+    val mapPickTarget: MapPickTarget? = null
 ) {
     val selectedRoute: BusRoute?
         get() = routes.firstOrNull { it.id == selectedRouteId } ?: routes.firstOrNull()
+
+    val inspectingRoute: BusRoute?
+        get() = inspectingRouteId?.let { id -> routes.firstOrNull { it.id == id } }
 
     val freshCount: Int
         get() = routes.count { it.isFresh }
@@ -63,10 +78,19 @@ data class SagarAppUiState(
     val movingCount: Int
         get() = routes.count { it.status == BusLiveStatus.MOVING }
 
+    val pinnedRoutes: List<BusRoute>
+        get() = routes.filter { it.isFavorite }
+
     val filteredRoutes: List<BusRoute>
         get() {
             val q = routeSearchQuery.trim().lowercase()
             return routes.filter { route ->
+                val matchesTab = when (exploreSheetTab) {
+                    ExploreSheetTab.ROUTES -> true
+                    ExploreSheetTab.NEARBY -> true
+                    ExploreSheetTab.LIVE -> route.isFresh || route.status == BusLiveStatus.MOVING
+                    ExploreSheetTab.PINNED -> route.isFavorite
+                }
                 val matchesFilter = when (activeRouteFilter) {
                     RouteFilter.ALL -> true
                     RouteFilter.LIVE -> route.isFresh
@@ -88,8 +112,29 @@ data class SagarAppUiState(
                     "r${route.formattedNumber}".contains(q) ||
                     route.routeNumber.toString() == q ||
                     route.stops.any { it.name.lowercase().contains(q) }
-                matchesFilter && matchesQuery
+                matchesTab && matchesFilter && matchesQuery
             }
+        }
+
+    val nearbyBusPlans: List<PlannedTrip>
+        get() = TripPlanner.findNearbyBuses(plannerOrigin, routes, limit = 15)
+
+    val dispersalPlans: List<PlannedTrip>
+        get() = dispersalDestination?.let { dest ->
+            TripPlanner.planDispersalTrips(dest, routes, limit = 12)
+        }.orEmpty()
+
+    val placeSuggestions: List<PlaceCandidate>
+        get() {
+            val local = TripPlanner.searchPlaces(dispersalQuery, routes)
+            val seen = local.map { it.name.lowercase() }.toMutableSet()
+            val merged = local.toMutableList()
+            remotePlaceSuggestions.forEach { remote ->
+                if (seen.add(remote.name.lowercase())) {
+                    merged.add(remote)
+                }
+            }
+            return merged.take(10)
         }
 
     val filteredAdvisories: List<TransitAdvisory>
@@ -110,11 +155,17 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
     private fun loadInitialUiState(application: Application): SagarAppUiState {
         val savedSignedIn = prefs.getBoolean("is_signed_in", false)
         val savedUser = prefs.getString("user_identifier", "").orEmpty()
-        val savedThemeName = prefs.getString("theme_mode", SagarThemeMode.LIGHT.name)
+        val savedThemeName = prefs.getString("theme_mode", SagarThemeMode.DARK.name)
         val savedTheme = runCatching {
-            SagarThemeMode.valueOf(savedThemeName ?: SagarThemeMode.LIGHT.name)
-        }.getOrDefault(SagarThemeMode.LIGHT)
-        val initialMapStyle = if (savedTheme == SagarThemeMode.DARK) MapStyle.DARK else MapStyle.STREETS
+            SagarThemeMode.valueOf(savedThemeName ?: SagarThemeMode.DARK.name)
+        }.getOrDefault(SagarThemeMode.DARK)
+        val savedFavs = prefs.getStringSet("favorite_route_ids", null)
+            ?: setOf("route_01", "route_02", "route_07")
+        val initialMapStyle = if (savedTheme == SagarThemeMode.LIGHT) MapStyle.STREETS else MapStyle.DARK
+
+        val seeded = SagarFleetRepository.loadSeedData(application).map { route ->
+            route.copy(isFavorite = route.id in savedFavs)
+        }
 
         return SagarAppUiState(
             isSignedIn = savedSignedIn && savedUser.isNotBlank(),
@@ -123,13 +174,14 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
             userIdentifier = if (savedSignedIn) savedUser else "",
             themeMode = savedTheme,
             mapStyle = initialMapStyle,
-            routes = SagarFleetRepository.loadSeedData(application)
+            routes = seeded
         )
     }
 
     private val geometryCache = mutableMapOf<String, ApiRouteGeometryResponse>()
     private var rawRoutesCache: List<ApiRouteDto> = emptyList()
     private var geometryJob: Job? = null
+    private var geocodeJob: Job? = null
     private val timeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
 
     init {
@@ -139,7 +191,6 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun startLiveTelemetryLoop() {
         viewModelScope.launch {
-            // Initial routes + telemetry fetch
             syncLiveRoutesAndFleet()
             while (isActive) {
                 delay(5000L)
@@ -258,7 +309,7 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
                 isGuestMode = false,
                 rememberedSession = rememberMe,
                 userIdentifier = cleanId,
-                activeTab = MainTab.LIVE_TRACK
+                activeTab = MainTab.EXPLORE
             )
         }
     }
@@ -274,7 +325,7 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
                 isGuestMode = true,
                 rememberedSession = false,
                 userIdentifier = "Guest",
-                activeTab = MainTab.LIVE_TRACK
+                activeTab = MainTab.EXPLORE
             )
         }
     }
@@ -293,13 +344,21 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
                 isGuestMode = false,
                 rememberedSession = false,
                 userIdentifier = "",
-                activeTab = MainTab.LIVE_TRACK
+                activeTab = MainTab.EXPLORE,
+                inspectingRouteId = null,
+                activeTripPreview = null,
+                mapPickTarget = null
             )
         }
     }
 
     fun selectTab(tab: MainTab) {
-        _uiState.update { it.copy(activeTab = tab) }
+        _uiState.update {
+            it.copy(
+                activeTab = tab,
+                mapPickTarget = if (tab != MainTab.EXPLORE) null else it.mapPickTarget
+            )
+        }
     }
 
     fun toggleThemeMode() {
@@ -331,12 +390,38 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun selectExploreSheetTab(tab: ExploreSheetTab) {
+        _uiState.update { it.copy(exploreSheetTab = tab, inspectingRouteId = null) }
+    }
+
+    fun selectMapRegion(region: MapRegionPreset) {
+        _uiState.update { it.copy(mapRegion = region) }
+    }
+
+    fun openRouteInspector(routeId: String) {
+        _uiState.update {
+            it.copy(
+                selectedRouteId = routeId,
+                inspectingRouteId = routeId,
+                selectedStop = null,
+                activeTripPreview = null
+            )
+        }
+        fetchGeometryForRoute(routeId)
+    }
+
+    fun closeRouteInspector() {
+        _uiState.update { it.copy(inspectingRouteId = null) }
+    }
+
     fun selectRouteAndTrack(routeId: String) {
         _uiState.update {
             it.copy(
                 selectedRouteId = routeId,
+                inspectingRouteId = routeId,
                 selectedStop = null,
-                activeTab = MainTab.LIVE_TRACK
+                activeTripPreview = null,
+                activeTab = MainTab.EXPLORE
             )
         }
         fetchGeometryForRoute(routeId)
@@ -346,6 +431,7 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update {
             it.copy(
                 selectedRouteId = routeId,
+                inspectingRouteId = routeId,
                 selectedStop = null
             )
         }
@@ -376,23 +462,14 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(activeRouteFilter = filter) }
     }
 
-    fun toggleRouteExpanded(routeId: String) {
-        _uiState.update { state ->
-            val next = state.expandedRouteIds.toMutableSet()
-            if (!next.add(routeId)) {
-                next.remove(routeId)
-            }
-            state.copy(expandedRouteIds = next)
-        }
-    }
-
     fun toggleFavorite(routeId: String) {
         _uiState.update { state ->
-            state.copy(
-                routes = state.routes.map { route ->
-                    if (route.id == routeId) route.copy(isFavorite = !route.isFavorite) else route
-                }
-            )
+            val updated = state.routes.map { route ->
+                if (route.id == routeId) route.copy(isFavorite = !route.isFavorite) else route
+            }
+            val favIds = updated.filter { it.isFavorite }.map { it.id }.toSet()
+            prefs.edit().putStringSet("favorite_route_ids", favIds).apply()
+            state.copy(routes = updated)
         }
     }
 
@@ -410,5 +487,143 @@ class SagarFleetViewModel(application: Application) : AndroidViewModel(applicati
 
     fun updateHelpdeskSearch(query: String) {
         _uiState.update { it.copy(helpdeskSearchQuery = query) }
+    }
+
+    // --- Multimodal Trip Planner Actions ---
+
+    fun selectPlannerMode(mode: TripPlannerMode) {
+        _uiState.update { it.copy(plannerMode = mode) }
+    }
+
+    fun setPlannerOrigin(origin: OriginPoint, note: String? = null) {
+        _uiState.update {
+            it.copy(
+                plannerOrigin = origin,
+                isLocatingGps = false,
+                locationStatusNote = note
+            )
+        }
+    }
+
+    fun setLocatingGps(locating: Boolean, note: String? = null) {
+        _uiState.update { it.copy(isLocatingGps = locating, locationStatusNote = note) }
+    }
+
+    fun updateDispersalQuery(query: String) {
+        _uiState.update {
+            it.copy(
+                dispersalQuery = query,
+                dispersalDestination = if (query.isBlank()) null else it.dispersalDestination
+            )
+        }
+        geocodeJob?.cancel()
+        val clean = query.trim()
+        if (clean.length < 3) {
+            _uiState.update { it.copy(remotePlaceSuggestions = emptyList()) }
+            return
+        }
+        val localCount = TripPlanner.searchPlaces(clean, _uiState.value.routes).size
+        if (localCount >= 3) {
+            _uiState.update { it.copy(remotePlaceSuggestions = emptyList()) }
+            return
+        }
+        geocodeJob = viewModelScope.launch {
+            delay(350L)
+            val remote = SagarApiClient.geocodeBhopalPlace(clean)
+            _uiState.update { it.copy(remotePlaceSuggestions = remote) }
+        }
+    }
+
+    fun selectDispersalDestination(place: PlaceCandidate) {
+        _uiState.update {
+            it.copy(
+                dispersalDestination = place,
+                dispersalQuery = place.name,
+                remotePlaceSuggestions = emptyList()
+            )
+        }
+    }
+
+    fun clearDispersalDestination() {
+        _uiState.update {
+            it.copy(
+                dispersalDestination = null,
+                dispersalQuery = "",
+                remotePlaceSuggestions = emptyList(),
+                activeTripPreview = null
+            )
+        }
+    }
+
+    fun previewTripOnMap(trip: PlannedTrip) {
+        _uiState.update {
+            it.copy(
+                activeTripPreview = trip,
+                selectedRouteId = trip.route.id,
+                inspectingRouteId = trip.route.id,
+                selectedStop = trip.boardStop ?: trip.dropStop,
+                activeTab = MainTab.EXPLORE
+            )
+        }
+        fetchGeometryForRoute(trip.route.id)
+    }
+
+    fun clearTripPreview() {
+        _uiState.update { it.copy(activeTripPreview = null) }
+    }
+
+    fun startMapPick(target: MapPickTarget) {
+        _uiState.update {
+            it.copy(
+                mapPickTarget = target,
+                activeTab = MainTab.EXPLORE
+            )
+        }
+    }
+
+    fun cancelMapPick() {
+        _uiState.update {
+            it.copy(
+                mapPickTarget = null,
+                activeTab = MainTab.PLAN_TRIP
+            )
+        }
+    }
+
+    fun confirmMapPickedLocation(lat: Double, lng: Double) {
+        val target = _uiState.value.mapPickTarget ?: return
+        val formattedCoord = String.format(Locale.US, "%.4f, %.4f", lat, lng)
+        when (target) {
+            MapPickTarget.NEARBY_ORIGIN -> {
+                _uiState.update {
+                    it.copy(
+                        plannerMode = TripPlannerMode.NEARBY,
+                        plannerOrigin = OriginPoint(lat, lng, "Picked Point ($formattedCoord)"),
+                        locationStatusNote = "Origin pinned from map",
+                        mapPickTarget = null,
+                        activeTab = MainTab.PLAN_TRIP
+                    )
+                }
+            }
+            MapPickTarget.DISPERSAL_DESTINATION -> {
+                val place = PlaceCandidate(
+                    id = "picked-$formattedCoord",
+                    name = "Map Pin ($formattedCoord)",
+                    subtitle = "Custom map destination",
+                    lat = lat,
+                    lng = lng,
+                    kind = PlaceKind.CUSTOM
+                )
+                _uiState.update {
+                    it.copy(
+                        plannerMode = TripPlannerMode.DISPERSAL,
+                        dispersalDestination = place,
+                        dispersalQuery = place.name,
+                        mapPickTarget = null,
+                        activeTab = MainTab.PLAN_TRIP
+                    )
+                }
+            }
+        }
     }
 }

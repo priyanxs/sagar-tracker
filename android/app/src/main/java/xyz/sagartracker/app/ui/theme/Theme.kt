@@ -38,98 +38,98 @@ data class SagarSemanticColors(
     val glassBorder: Color
 )
 
-private val AppleLightSemanticColors = SagarSemanticColors(
+private val SagarLightSemanticColors = SagarSemanticColors(
     isDark = false,
-    liveGreen = AppleLightGreen,
-    liveGreenSoft = AppleLightGreenSoft,
-    delayedRose = AppleLightRed,
-    delayedRoseSoft = AppleLightRedSoft,
-    warningAmber = AppleLightAmber,
-    warningAmberSoft = AppleLightAmberSoft,
-    skyBlue = AppleLightTeal,
-    skyBlueSoft = AppleLightTealSoft,
-    glassSurface = Color(0xEBFFFFFF),
-    glassBorder = AppleLightOutline
+    liveGreen = SagarLightGreen,
+    liveGreenSoft = SagarLightGreenSoft,
+    delayedRose = SagarLightRed,
+    delayedRoseSoft = SagarLightRedSoft,
+    warningAmber = SagarLightAmber,
+    warningAmberSoft = SagarLightAmberSoft,
+    skyBlue = SagarCobalt,
+    skyBlueSoft = SagarCobaltSoft,
+    glassSurface = Color(0xFFFFFFFF), // 100% solid crisp card surface (zero map text bleed)
+    glassBorder = SagarLightOutline
 )
 
-private val AppleDarkSemanticColors = SagarSemanticColors(
+private val SagarDarkSemanticColors = SagarSemanticColors(
     isDark = true,
-    liveGreen = AppleDarkGreen,
-    liveGreenSoft = AppleDarkGreenSoft,
-    delayedRose = AppleDarkRed,
-    delayedRoseSoft = AppleDarkRedSoft,
-    warningAmber = AppleDarkAmber,
-    warningAmberSoft = AppleDarkAmberSoft,
-    skyBlue = AppleDarkTeal,
-    skyBlueSoft = AppleDarkTealSoft,
-    glassSurface = Color(0xE61D1D1F),
-    glassBorder = AppleDarkOutline
+    liveGreen = SagarDarkGreen,
+    liveGreenSoft = SagarDarkGreenSoft,
+    delayedRose = SagarDarkRed,
+    delayedRoseSoft = SagarDarkRedSoft,
+    warningAmber = SagarDarkAmber,
+    warningAmberSoft = SagarDarkAmberSoft,
+    skyBlue = SagarDarkCobalt,
+    skyBlueSoft = SagarDarkCobaltSoft,
+    glassSurface = Color(0xFF111827), // 100% solid obsidian card surface (zero map text bleed)
+    glassBorder = SagarDarkOutline
 )
 
-val LocalSagarColors = staticCompositionLocalOf { AppleLightSemanticColors }
+val LocalSagarColors = staticCompositionLocalOf { SagarLightSemanticColors }
 
-private val AppleLightColorScheme = lightColorScheme(
-    primary = AppleBlue,
+private val SagarLightColorScheme = lightColorScheme(
+    primary = SagarEmerald,
     onPrimary = Color.White,
-    primaryContainer = AppleBlueContainer,
-    onPrimaryContainer = AppleBlueDeep,
-    secondary = AppleBlueDeep,
+    primaryContainer = SagarEmeraldContainer,
+    onPrimaryContainer = SagarEmeraldDeep,
+    secondary = SagarCobalt,
     onSecondary = Color.White,
-    secondaryContainer = AppleBlueContainer,
-    onSecondaryContainer = AppleBlue,
-    tertiary = AppleLightGreen,
+    secondaryContainer = Color(0xFFE0EBFF),
+    onSecondaryContainer = Color(0xFF1E3A8A),
+    tertiary = SagarEmeraldBright,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE6F7EA),
-    onTertiaryContainer = Color(0xFF0A3D17),
-    background = AppleLightCanvas,
-    onBackground = AppleLightInk,
-    surface = AppleLightCanvas,
-    onSurface = AppleLightInk,
-    surfaceVariant = AppleLightSurfaceSecondary,
-    onSurfaceVariant = AppleLightSecondaryInk,
+    tertiaryContainer = SagarEmeraldContainer,
+    onTertiaryContainer = SagarEmeraldDeep,
+    background = SagarLightCanvas,
+    onBackground = SagarLightInk,
+    surface = SagarLightCanvas,
+    onSurface = SagarLightInk,
+    surfaceVariant = SagarLightSurfaceSecondary,
+    onSurfaceVariant = SagarLightSecondaryInk,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = AppleLightSurface,
-    surfaceContainer = AppleLightSurface,
-    surfaceContainerHigh = AppleLightSurfaceSecondary,
-    surfaceContainerHighest = AppleLightSurfaceHigh,
-    outline = AppleLightOutlineStrong,
-    outlineVariant = AppleLightOutline,
-    error = AppleLightRed,
+    surfaceContainerLow = SagarLightSurface,
+    surfaceContainer = SagarLightSurface,
+    surfaceContainerHigh = SagarLightSurfaceSecondary,
+    surfaceContainerHighest = SagarLightSurfaceHigh,
+    outline = SagarLightOutlineStrong,
+    outlineVariant = SagarLightOutline,
+    error = SagarLightRed,
     onError = Color.White,
-    errorContainer = Color(0xFFFFE5E5),
-    onErrorContainer = Color(0xFF4D0008)
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF7F1D1D)
 )
 
-private val AppleDarkColorScheme = darkColorScheme(
-    primary = AppleDarkBlue,
-    onPrimary = Color.White,
-    primaryContainer = AppleDarkBlueContainer,
-    onPrimaryContainer = AppleDarkBlue,
-    secondary = AppleDarkTeal,
-    onSecondary = OnAppleDarkBlue,
-    secondaryContainer = AppleDarkBlueContainer,
-    onSecondaryContainer = AppleDarkBlue,
-    tertiary = AppleDarkGreen,
-    onTertiary = Color(0xFF041C0A),
-    tertiaryContainer = Color(0xFF0D2E16),
-    onTertiaryContainer = AppleDarkGreen,
-    background = AppleDarkCanvas,
-    onBackground = AppleDarkInk,
-    surface = AppleDarkCanvas,
-    onSurface = AppleDarkInk,
-    surfaceVariant = AppleDarkSurface,
-    onSurfaceVariant = AppleDarkSecondaryInk,
-    surfaceContainerLowest = AppleDarkCanvas,
-    surfaceContainerLow = AppleDarkSurface,
-    surfaceContainer = AppleDarkSurfaceElevated,
-    surfaceContainerHigh = AppleDarkSurfaceHigh,
-    surfaceContainerHighest = Color(0xFF3A3A3C),
-    outline = AppleDarkOutlineStrong,
-    outlineVariant = AppleDarkOutline,
-    error = AppleDarkRed,
-    onError = Color.White,
-    errorContainer = Color(0xFF3B0E0C),
-    onErrorContainer = Color(0xFFFFDAD6)
+private val SagarDarkColorScheme = darkColorScheme(
+    primary = SagarDarkEmerald,
+    onPrimary = OnSagarDarkEmerald,
+    primaryContainer = SagarDarkEmeraldContainer,
+    onPrimaryContainer = SagarDarkEmerald,
+    secondary = SagarDarkCobalt,
+    onSecondary = Color(0xFF0B1F44),
+    secondaryContainer = Color(0xFF15294A),
+    onSecondaryContainer = SagarDarkCobalt,
+    tertiary = SagarDarkEmerald,
+    onTertiary = OnSagarDarkEmerald,
+    tertiaryContainer = SagarDarkEmeraldContainer,
+    onTertiaryContainer = SagarDarkEmerald,
+    background = SagarDarkCanvas,
+    onBackground = SagarDarkInk,
+    surface = SagarDarkCanvas,
+    onSurface = SagarDarkInk,
+    surfaceVariant = SagarDarkSurface,
+    onSurfaceVariant = SagarDarkSecondaryInk,
+    surfaceContainerLowest = SagarDarkCanvas,
+    surfaceContainerLow = SagarDarkSurface,
+    surfaceContainer = SagarDarkSurfaceElevated,
+    surfaceContainerHigh = SagarDarkSurfaceHigh,
+    surfaceContainerHighest = Color(0xFF2D3A54),
+    outline = SagarDarkOutlineStrong,
+    outlineVariant = SagarDarkOutline,
+    error = SagarDarkRed,
+    onError = Color(0xFF450A0A),
+    errorContainer = Color(0xFF451218),
+    onErrorContainer = Color(0xFFFECACA)
 )
 
 val SagarShapes = Shapes(
@@ -142,7 +142,7 @@ val SagarShapes = Shapes(
 
 @Composable
 fun SagarTrackerTheme(
-    themeMode: SagarThemeMode = SagarThemeMode.LIGHT,
+    themeMode: SagarThemeMode = SagarThemeMode.DARK,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -158,11 +158,11 @@ fun SagarTrackerTheme(
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        useDark -> AppleDarkColorScheme
-        else -> AppleLightColorScheme
+        useDark -> SagarDarkColorScheme
+        else -> SagarLightColorScheme
     }
 
-    val semanticColors = if (useDark) AppleDarkSemanticColors else AppleLightSemanticColors
+    val semanticColors = if (useDark) SagarDarkSemanticColors else SagarLightSemanticColors
 
     CompositionLocalProvider(LocalSagarColors provides semanticColors) {
         MaterialTheme(

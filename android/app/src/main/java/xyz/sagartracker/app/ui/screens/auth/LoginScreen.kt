@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -71,23 +72,23 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import xyz.sagartracker.app.data.AuthResult
 import xyz.sagartracker.app.data.SagarApiClient
 import xyz.sagartracker.app.data.SagarFleetRepository
+import xyz.sagartracker.app.ui.components.LivePulseBadge
 import xyz.sagartracker.app.ui.components.SagarBrandLogoBadge
 import xyz.sagartracker.app.ui.components.ThemeTogglePill
 import xyz.sagartracker.app.ui.theme.LocalSagarColors
 import xyz.sagartracker.app.ui.theme.SagarThemeMode
-import xyz.sagartracker.app.ui.theme.SagarTrackerTheme
 import xyz.sagartracker.app.ui.theme.tabular
 
 @Composable
 fun LoginScreen(
     themeMode: SagarThemeMode,
+    routeCount: Int,
     onToggleTheme: () -> Unit,
     onSignInSuccess: (String, Boolean) -> Unit,
     onContinueAsGuest: () -> Unit,
@@ -154,22 +155,22 @@ fun LoginScreen(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(primaryColor.copy(alpha = if (sagarColors.isDark) 0.14f else 0.08f), Color.Transparent),
-                        center = Offset(size.width * 0.82f, size.height * 0.08f),
-                        radius = size.width * 0.72f,
+                        colors = listOf(primaryColor.copy(alpha = if (sagarColors.isDark) 0.16f else 0.09f), Color.Transparent),
+                        center = Offset(size.width * 0.85f, size.height * 0.10f),
+                        radius = size.width * 0.78f,
                     ),
-                    center = Offset(size.width * 0.82f, size.height * 0.08f),
-                    radius = size.width * 0.72f,
+                    center = Offset(size.width * 0.85f, size.height * 0.10f),
+                    radius = size.width * 0.78f,
                 )
 
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(skyColor.copy(alpha = if (sagarColors.isDark) 0.09f else 0.05f), Color.Transparent),
-                        center = Offset(size.width * 0.14f, size.height * 0.92f),
-                        radius = size.width * 0.64f,
+                        colors = listOf(skyColor.copy(alpha = if (sagarColors.isDark) 0.12f else 0.07f), Color.Transparent),
+                        center = Offset(size.width * 0.12f, size.height * 0.90f),
+                        radius = size.width * 0.68f,
                     ),
-                    center = Offset(size.width * 0.14f, size.height * 0.92f),
-                    radius = size.width * 0.64f,
+                    center = Offset(size.width * 0.12f, size.height * 0.90f),
+                    radius = size.width * 0.68f,
                 )
             }
 
@@ -180,7 +181,7 @@ fun LoginScreen(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .padding(horizontal = 22.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
@@ -188,55 +189,72 @@ fun LoginScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SagarBrandLogoBadge()
-                        Column {
-                            Text(
-                                text = "Sagar Tracker",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                            Text(
-                                text = "SISTec Bhopal",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    LivePulseBadge(
+                        label = "$routeCount Campus Corridors",
+                        isLive = true
+                    )
 
                     ThemeTogglePill(themeMode = themeMode, onToggle = onToggleTheme)
                 }
 
                 Spacer(modifier = Modifier.weight(1f, fill = true))
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Centered Hero Logo Crest
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(bottom = 18.dp)
+                ) {
+                    SagarBrandLogoBadge(size = 64.dp)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Sagar Tracker",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = "SISTec Gandhi Nagar · Bhopal & MP Transit",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .widthIn(max = 420.dp),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 6.dp
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 24.dp),
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Route,
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Student & Faculty Access",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Sign in",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(modifier = Modifier.height(5.dp))
-                        Text(
-                            text = "Live campus bus tracking on Google Maps.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "Track live campus buses, find nearby stops & plan dispersal routes.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
 
-                        Spacer(modifier = Modifier.height(22.dp))
+                        Spacer(modifier = Modifier.height(18.dp))
 
                         OutlinedTextField(
                             value = emailOrEnrollment,
@@ -255,7 +273,7 @@ fun LoginScreen(
                                 imeAction = ImeAction.Next,
                             ),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f),
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f),
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f),
                                 focusedBorderColor = primaryColor,
                                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -275,7 +293,7 @@ fun LoginScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         OutlinedTextField(
                             value = password,
@@ -306,7 +324,7 @@ fun LoginScreen(
                             ),
                             keyboardActions = KeyboardActions(onDone = { executeSignIn() }),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f),
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f),
                                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f),
                                 focusedBorderColor = primaryColor,
                                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -326,7 +344,7 @@ fun LoginScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -367,7 +385,7 @@ fun LoginScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         Button(
                             onClick = { executeSignIn() },
@@ -403,7 +421,7 @@ fun LoginScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 14.dp),
+                                .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -430,7 +448,7 @@ fun LoginScreen(
                                 .fillMaxWidth()
                                 .height(48.dp),
                             shape = CircleShape,
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                            border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Explore,
@@ -449,7 +467,7 @@ fun LoginScreen(
                 }
 
                 Spacer(modifier = Modifier.weight(1f, fill = true))
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 Surface(
                     modifier = Modifier.clickable {
@@ -461,7 +479,7 @@ fun LoginScreen(
                     border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -469,7 +487,7 @@ fun LoginScreen(
                             imageVector = Icons.Outlined.Phone,
                             contentDescription = null,
                             tint = primaryColor,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = "24×7 Transport Desk · ${SagarFleetRepository.EMERGENCY_HOTLINE}",
@@ -481,18 +499,5 @@ fun LoginScreen(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun LoginScreenPreview() {
-    SagarTrackerTheme(themeMode = SagarThemeMode.LIGHT) {
-        LoginScreen(
-            themeMode = SagarThemeMode.LIGHT,
-            onToggleTheme = {},
-            onSignInSuccess = { _, _ -> },
-            onContinueAsGuest = {},
-        )
     }
 }

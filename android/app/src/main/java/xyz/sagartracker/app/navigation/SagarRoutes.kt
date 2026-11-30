@@ -9,9 +9,7 @@ data object LoginRoute
 data object MainShellRoute
 
 enum class MainTab(val label: String) {
-    LIVE_TRACK("Map"),
-    ROUTES("Routes"),
-    ALERTS("Alerts"),
-    HELPDESK("Support"),
-    ACCOUNT("Account")
+    EXPLORE("Explore"),
+    PLAN_TRIP("Plan Trip"),
+    HUB("Fleet Hub")
 }
