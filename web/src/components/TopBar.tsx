@@ -222,7 +222,8 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           {/* Search Dropdown — spans viewport width on mobile for readability */}
           {searchFocused && searchResults && (
-            <div className="liquid-glass st-pop-in glass-scroll fixed left-2.5 right-2.5 top-[58px] z-50 max-h-[60dvh] overflow-y-auto rounded-2xl p-2 sm:absolute sm:left-0 sm:right-0 sm:top-13 sm:max-h-[380px]">
+            <div className="liquid-glass liquid-glass-elevated st-pop-in fixed left-2.5 right-2.5 top-[58px] z-50 overflow-hidden rounded-2xl sm:absolute sm:left-0 sm:right-0 sm:top-13">
+              <div className="glass-scroll max-h-[60dvh] overflow-y-auto p-2 sm:max-h-[380px]">
               {searchResults.matchedRoutes.length === 0 &&
               searchResults.matchedStops.length === 0 &&
               searchResults.matchedCities.length === 0 ? (
@@ -331,6 +332,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   )}
                 </div>
               )}
+              </div>
             </div>
           )}
         </div>
@@ -401,7 +403,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {layersOpen && (
-            <div className="liquid-glass st-pop-in absolute right-0 top-12 z-50 w-52 rounded-2xl p-1.5 sm:top-13">
+            <div className="liquid-glass liquid-glass-elevated st-pop-in absolute right-0 top-12 z-50 w-52 rounded-2xl p-1.5 sm:top-13">
               {LAYER_OPTIONS.map((layer) => {
                 const active = mapLayer === layer.id;
                 return (

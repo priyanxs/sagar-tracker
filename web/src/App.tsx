@@ -512,6 +512,12 @@ export const App: React.FC = () => {
         onSelectStop={handleSelectStop}
       />
 
+      {/* Progressive top edge frosted blur mist behind HUD pills */}
+      <div
+        aria-hidden="true"
+        className="st-top-frost pointer-events-none fixed inset-x-0 top-0 z-10 h-24"
+      />
+
       {/* Top Floating Liquid Glass Navigation */}
       <TopBar
         routes={routes}
