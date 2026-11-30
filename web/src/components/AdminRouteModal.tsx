@@ -209,7 +209,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="glass-scroll min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <div className="glass-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:space-y-5 sm:px-5">
             {error && (
               <div
                 className="rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -234,7 +234,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                   value={draft.route_no}
                   onChange={(e) => setDraft({ ...draft, route_no: e.target.value })}
                   placeholder="ROUTE NO 52"
-                  className="glass-input font-mono-num w-full rounded-xl px-3 py-2 text-sm"
+                  className="glass-input font-mono-num w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                 />
               </div>
 
@@ -247,7 +247,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                   value={draft.vehicle_no}
                   onChange={(e) => setDraft({ ...draft, vehicle_no: e.target.value })}
                   placeholder="MP04 PA 3426"
-                  className="glass-input font-mono-num w-full rounded-xl px-3 py-2 text-sm"
+                  className="glass-input font-mono-num w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                 />
               </div>
 
@@ -260,7 +260,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                   value={draft.area}
                   onChange={(e) => setDraft({ ...draft, area: e.target.value })}
                   placeholder="KAROND"
-                  className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+                  className="glass-input w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                 />
               </div>
 
@@ -273,14 +273,14 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                   value={draft.display_name}
                   onChange={(e) => setDraft({ ...draft, display_name: e.target.value })}
                   placeholder="Route 02 - Karond"
-                  className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+                  className="glass-input w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                 />
               </div>
             </div>
 
             {/* Driver & GPS Row */}
             <div className="glass-subcard space-y-3 rounded-2xl p-3.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   Driver &amp; GPS Hardware
                 </span>
@@ -325,7 +325,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                         driver: { ...draft.driver, name: e.target.value },
                       })
                     }
-                    className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+                    className="glass-input w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                   />
                 </div>
                 <div>
@@ -341,7 +341,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                         driver: { ...draft.driver, phone: e.target.value },
                       })
                     }
-                    className="glass-input font-mono-num w-full rounded-xl px-3 py-2 text-sm"
+                    className="glass-input font-mono-num w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                   />
                 </div>
               </div>
@@ -359,7 +359,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                 <button
                   type="button"
                   onClick={addStop}
-                  className="liquid-pill st-press flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold"
+                  className="liquid-pill st-press flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold"
                 >
                   <Plus size={12} />
                   <span>Add Stop</span>
@@ -374,11 +374,11 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                   No fixed stops configured (direct Bhopal Transit unit).
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {draft.stops.map((stop, idx) => (
                     <div
                       key={`${idx}-${stop.s_no}`}
-                      className="glass-subcard rounded-2xl p-2.5"
+                      className="glass-subcard rounded-2xl p-3"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span
@@ -395,7 +395,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                           value={stop.name}
                           onChange={(e) => updateStop(idx, { name: e.target.value })}
                           placeholder="Stop name"
-                          className="glass-input min-w-[140px] flex-1 rounded-lg px-2.5 py-1.5 text-xs"
+                          className="glass-input min-w-0 flex-1 rounded-lg px-2.5 py-1.5 text-base sm:text-xs"
                         />
                         <input
                           type="text"
@@ -403,15 +403,15 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                           onChange={(e) => updateStop(idx, { time: e.target.value })}
                           placeholder="8:30"
                           aria-label="Scheduled time"
-                          className="glass-input font-mono-num w-20 rounded-lg px-2.5 py-1.5 text-xs"
+                          className="glass-input font-mono-num w-20 shrink-0 rounded-lg px-2.5 py-1.5 text-base sm:text-xs"
                         />
-                        <div className="flex items-center gap-0.5">
+                        <div className="ml-auto flex items-center gap-0.5">
                           <button
                             type="button"
                             onClick={() => moveStop(idx, -1)}
                             disabled={idx === 0}
                             aria-label="Move stop up"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-bg-hover)] disabled:opacity-30"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-bg-hover)] disabled:opacity-30 sm:h-7 sm:w-7"
                             style={{ color: 'var(--text-secondary)' }}
                           >
                             <ArrowUp size={13} />
@@ -421,7 +421,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                             onClick={() => moveStop(idx, 1)}
                             disabled={idx === draft.stops.length - 1}
                             aria-label="Move stop down"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-bg-hover)] disabled:opacity-30"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-bg-hover)] disabled:opacity-30 sm:h-7 sm:w-7"
                             style={{ color: 'var(--text-secondary)' }}
                           >
                             <ArrowDown size={13} />
@@ -430,14 +430,14 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                             type="button"
                             onClick={() => removeStop(idx)}
                             aria-label="Remove stop"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-red-500/15"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-red-500/15 sm:h-7 sm:w-7"
                             style={{ color: 'var(--accent-danger)' }}
                           >
                             <Trash2 size={13} />
                           </button>
                         </div>
                       </div>
-                      <div className="mt-2 grid grid-cols-2 gap-2 pl-8">
+                      <div className="mt-2 grid grid-cols-2 gap-2 pl-0 sm:pl-8">
                         <input
                           type="number"
                           step="0.0001"
@@ -447,7 +447,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                           }
                           aria-label="Latitude"
                           placeholder="Lat"
-                          className="glass-input font-mono-num rounded-lg px-2.5 py-1 text-[11px]"
+                          className="glass-input font-mono-num min-w-0 rounded-lg px-2.5 py-1.5 text-base sm:py-1 sm:text-[11px]"
                         />
                         <input
                           type="number"
@@ -458,7 +458,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                           }
                           aria-label="Longitude"
                           placeholder="Lng"
-                          className="glass-input font-mono-num rounded-lg px-2.5 py-1 text-[11px]"
+                          className="glass-input font-mono-num min-w-0 rounded-lg px-2.5 py-1.5 text-base sm:py-1 sm:text-[11px]"
                         />
                       </div>
                     </div>
@@ -470,7 +470,7 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
 
           {/* Footer */}
           <div
-            className="flex items-center justify-end gap-2.5 border-t px-5 py-3.5"
+            className="flex items-center justify-end gap-2.5 border-t px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5"
             style={{ borderColor: 'var(--hairline)' }}
           >
             <button

@@ -147,7 +147,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="glass-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div className="glass-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
           {/* Dropzone */}
           <div
             onDragOver={(e) => {
@@ -170,7 +170,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
                 fileInputRef.current?.click();
               }
             }}
-            className="glass-subcard flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-dashed p-6 text-center transition-all duration-200"
+            className="glass-subcard flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-dashed p-4 text-center transition-all duration-200 sm:p-6"
             style={{
               borderStyle: 'dashed',
               borderWidth: '1.5px',
@@ -210,7 +210,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
           </div>
 
           {/* Sample Template Row */}
-          <div className="glass-subcard flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3">
+          <div className="glass-subcard flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-3 sm:px-4">
             <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               Need the exact spreadsheet format? Download a pre-formatted template.
             </div>
@@ -268,7 +268,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
           {parsed && parsed.routes.length > 0 && (
             <div className="space-y-3">
               {/* Summary Strip */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3 sm:gap-2.5">
                 <div className="glass-subcard rounded-2xl p-3">
                   <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                     Routes Found
@@ -298,7 +298,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
               {/* Mode Selector */}
               <div className="glass-subcard flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3">
                 <span className="text-xs font-semibold">Import Behavior</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setMode('MERGE')}
@@ -339,7 +339,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
                       style={{ borderColor: 'var(--hairline)' }}
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span
                             className="font-mono-num rounded-md px-1.5 py-0.5 text-[10.5px] font-bold"
                             style={{ background: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
@@ -398,7 +398,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
 
         {/* Footer */}
         <div
-          className="flex items-center justify-end gap-2.5 border-t px-5 py-3.5"
+          className="flex items-center justify-end gap-2.5 border-t px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5"
           style={{ borderColor: 'var(--hairline)' }}
         >
           <button

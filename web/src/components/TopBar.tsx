@@ -8,7 +8,6 @@ import {
   MapPin,
   Moon,
   Search,
-  ShieldCheck,
   Sun,
   UserCheck,
   X,
@@ -38,7 +37,6 @@ interface TopBarProps {
   onSelectStopFromSearch: (routeId: string, stop: BusStop) => void;
   onSelectMpCity: (hub: MpCityHub) => void;
   onSignOut: () => void;
-  onOpenAdmin?: () => void;
 }
 
 const LAYER_OPTIONS: { id: MapLayerMode; label: string; hint: string }[] = [
@@ -61,7 +59,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSelectStopFromSearch,
   onSelectMpCity,
   onSignOut,
-  onOpenAdmin,
 }) => {
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -142,14 +139,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   );
 
   return (
-    <header className="st-hud-top pointer-events-none fixed left-0 right-0 top-0 z-30 flex flex-nowrap items-center justify-between gap-2 p-2.5 sm:flex-wrap sm:gap-2.5 sm:p-4">
+    <header className="st-hud-top pointer-events-none fixed left-0 right-0 top-0 z-30 flex flex-nowrap items-center justify-between gap-2 px-3 pt-3 pb-2 sm:flex-wrap sm:gap-2.5 sm:p-4">
       {/* Left: Brand & Search */}
       <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-2.5">
         {/* Brand pill */}
         <button
           type="button"
           onClick={() => onSelectRegion('BHOPAL')}
-          className="liquid-glass st-press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 sm:h-11 sm:gap-2.5 sm:px-3"
+          className="liquid-glass st-press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2 sm:h-11 sm:gap-2.5 sm:px-3"
           title="Center Bhopal fleet"
         >
           <span
@@ -166,7 +163,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             Sagar Tracker
           </span>
           <span
-            className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular sm:gap-1.5 sm:px-2 sm:text-[11px]"
+            className="hidden items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular min-[410px]:flex sm:gap-1.5 sm:px-2 sm:text-[11px]"
             style={{
               background: 'var(--accent-live-soft)',
               color: 'var(--accent-live)',
@@ -447,19 +444,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
-
-        {/* Admin Console shortcut */}
-        {onOpenAdmin && (
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            title="Open Fleet Admin Console (/admin)"
-            aria-label="Open Fleet Admin Console"
-            className="liquid-glass st-press flex h-10 w-10 items-center justify-center rounded-full hover:scale-105 sm:h-11 sm:w-11"
-          >
-            <ShieldCheck size={15} style={{ color: 'var(--accent-campus)' }} />
-          </button>
-        )}
 
         {/* Session / Sign out pill */}
         <div className="liquid-glass flex h-10 items-center rounded-full sm:h-11 sm:gap-2 sm:pl-3 sm:pr-1.5">

@@ -360,9 +360,9 @@ input:focus-visible {
   transition: opacity 260ms ease;
 }
 
-/* Uber-style soft basemaps: light mode keeps gentle map color & road contrast so frosted glass visibly refracts behind panels */
+/* Uber-style soft basemaps: light mode uses CartoDB Voyager with crisp muted tones so frosted glass pops cleanly */
 .map-mode-light .leaflet-tile-pane {
-  filter: saturate(64%) brightness(100%) contrast(98%);
+  filter: saturate(82%) brightness(100%) contrast(102%);
 }
 
 .map-mode-dark .leaflet-tile-pane {
@@ -676,49 +676,41 @@ html.light .st-brand-badge {
 
 /* ---- Sign-in motion ---------------------------------------------------- */
 
-/* Content glides in while de-blurring cleanly */
+/* Content glides in smoothly using GPU-composited opacity + transform only */
 @keyframes stRise {
   from {
     opacity: 0;
-    filter: blur(5px);
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    filter: blur(0px);
     transform: translateY(0);
   }
 }
 
 .st-rise {
   opacity: 0;
-  animation: stRise 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: stRise 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* The card wrapper glides in with an organic jelly settle; backwards fill releases the stacking context once settled */
+/* The card wrapper glides in with an organic settle; backwards fill releases the stacking context once settled */
 @keyframes stCardIn {
   0% {
     opacity: 0;
-    transform: translateY(24px) scale(0.93, 0.96) rotate(-1.2deg);
+    transform: translateY(20px) scale(0.95);
   }
-  52% {
+  65% {
     opacity: 1;
-    transform: translateY(-4px) scale(1.018, 0.985) rotate(0.75deg);
-  }
-  74% {
-    transform: translateY(2px) scale(0.992, 1.012) rotate(-0.35deg);
-  }
-  90% {
-    transform: translateY(-1px) scale(1.003, 0.998) rotate(0.12deg);
+    transform: translateY(-2px) scale(1.01);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1, 1) rotate(0deg);
+    transform: translateY(0) scale(1);
   }
 }
 
 .st-card-in {
-  animation: stCardIn 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: stCardIn 540ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Springy checkmark pop */
@@ -832,7 +824,7 @@ html.light .st-progress::after {
 /* ---- Login → Map Zoom Transition --------------------------------------- */
 
 .st-login-map {
-  transition: filter 760ms cubic-bezier(0.22, 1, 0.36, 1), opacity 540ms ease;
+  transition: opacity 480ms ease;
 }
 
 .st-login-map.is-clearing {
@@ -841,7 +833,7 @@ html.light .st-progress::after {
 }
 
 .st-login-veil {
-  transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .st-login-veil.is-clearing {
@@ -851,18 +843,16 @@ html.light .st-progress::after {
 @keyframes stCardZoomOut {
   from {
     opacity: 1;
-    filter: blur(0px);
     transform: translateY(0) scale(1);
   }
   to {
     opacity: 0;
-    filter: blur(12px);
-    transform: translateY(-16px) scale(1.14);
+    transform: translateY(-14px) scale(1.08);
   }
 }
 
 .st-card-zoom-out {
-  animation: stCardZoomOut 480ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
+  animation: stCardZoomOut 380ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
   pointer-events: none;
 }
 
@@ -871,7 +861,7 @@ html.light .st-progress::after {
 @keyframes stHudTop {
   from {
     opacity: 0;
-    transform: translateY(-20px) scale(0.96);
+    transform: translateY(-16px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -880,13 +870,13 @@ html.light .st-progress::after {
 }
 
 .st-hud-top {
-  animation: stHudTop 640ms cubic-bezier(0.2, 1.18, 0.34, 1) 60ms backwards;
+  animation: stHudTop 480ms cubic-bezier(0.2, 1.14, 0.34, 1) 40ms backwards;
 }
 
 @keyframes stHudSheetDesktop {
   from {
     opacity: 0;
-    translate: -36px 0;
+    translate: -30px 0;
   }
   to {
     opacity: 1;
@@ -897,7 +887,7 @@ html.light .st-progress::after {
 @keyframes stHudSheetMobile {
   from {
     opacity: 0;
-    translate: 0 36px;
+    translate: 0 28px;
   }
   to {
     opacity: 1;
@@ -906,19 +896,19 @@ html.light .st-progress::after {
 }
 
 .st-hud-sheet {
-  animation: stHudSheetMobile 660ms cubic-bezier(0.2, 1.15, 0.34, 1) 140ms backwards;
+  animation: stHudSheetMobile 480ms cubic-bezier(0.2, 1.12, 0.34, 1) 90ms backwards;
 }
 
 @media (min-width: 768px) {
   .st-hud-sheet {
-    animation: stHudSheetDesktop 660ms cubic-bezier(0.2, 1.15, 0.34, 1) 140ms backwards;
+    animation: stHudSheetDesktop 520ms cubic-bezier(0.2, 1.12, 0.34, 1) 90ms backwards;
   }
 }
 
 @keyframes stHudControls {
   from {
     opacity: 0;
-    translate: 30px 0;
+    translate: 24px 0;
   }
   to {
     opacity: 1;
@@ -927,13 +917,13 @@ html.light .st-progress::after {
 }
 
 .st-hud-controls {
-  animation: stHudControls 660ms cubic-bezier(0.2, 1.15, 0.34, 1) 220ms backwards;
+  animation: stHudControls 500ms cubic-bezier(0.2, 1.12, 0.34, 1) 140ms backwards;
 }
 
 @keyframes stPopIn {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.95);
+    transform: translateY(-8px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -943,31 +933,29 @@ html.light .st-progress::after {
 
 .st-pop-in {
   transform-origin: top center;
-  animation: stPopIn 280ms cubic-bezier(0.22, 1.24, 0.36, 1) backwards;
+  animation: stPopIn 220ms cubic-bezier(0.22, 1.24, 0.36, 1) backwards;
 }
 
 @keyframes stViewEnter {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    filter: blur(0px);
     transform: translateY(0);
   }
 }
 
 .st-view-enter {
-  animation: stViewEnter 340ms cubic-bezier(0.18, 1.08, 0.34, 1) backwards;
+  animation: stViewEnter 240ms cubic-bezier(0.18, 1.08, 0.34, 1) backwards;
 }
 
 /* Bus chips pop in on the map using independent CSS scale */
 @keyframes stChipIn {
   from {
     opacity: 0;
-    scale: 0.72;
+    scale: 0.78;
   }
   to {
     opacity: 1;
@@ -976,7 +964,7 @@ html.light .st-progress::after {
 }
 
 .st-bus-chip {
-  animation: stChipIn 380ms cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  animation: stChipIn 280ms cubic-bezier(0.34, 1.35, 0.64, 1) both;
 }
 
 @keyframes stMovingRing {
@@ -1031,8 +1019,8 @@ html.light .st-progress::after {
 }
 
 .st-stop-node {
-  animation: stNodePop 320ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
-  transition: scale 160ms cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 180ms ease;
+  animation: stNodePop 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  transition: scale 160ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 180ms ease;
 }
 
 .st-stop-node:hover {
@@ -1046,7 +1034,7 @@ html.light .st-progress::after {
 }
 
 .st-star-pop {
-  animation: stStarPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: stStarPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes stMapEnter {
@@ -1059,30 +1047,28 @@ html.light .st-progress::after {
 }
 
 .st-map-enter {
-  animation: stMapEnter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stMapEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes stToastIn {
   from {
     opacity: 0;
-    filter: blur(8px);
-    transform: translate(-50%, 18px) scale(0.94);
+    transform: translate(-50%, 14px) scale(0.95);
   }
   to {
     opacity: 1;
-    filter: blur(0px);
     transform: translate(-50%, 0) scale(1);
   }
 }
 
 .st-toast-in {
-  animation: stToastIn 320ms cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+  animation: stToastIn 260ms cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
 }
 
 /* Frosted tooltip for map bus chips */
 .st-tooltip {
   background: var(--glass-bg-elevated) !important;
-  backdrop-filter: blur(16px) saturate(190%) !important;
+  backdrop-filter: blur(14px) saturate(180%) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--glass-border) !important;
   border-radius: 10px !important;
@@ -1104,9 +1090,9 @@ html.light .st-progress::after {
   opacity: 0;
   transform: translateY(-4px);
   transition:
-    grid-template-rows 320ms cubic-bezier(0.2, 1.12, 0.34, 1),
-    opacity 240ms ease,
-    transform 300ms cubic-bezier(0.2, 1.12, 0.34, 1);
+    grid-template-rows 260ms cubic-bezier(0.2, 1.12, 0.34, 1),
+    opacity 200ms ease,
+    transform 240ms cubic-bezier(0.2, 1.12, 0.34, 1);
 }
 
 .st-collapse-grid.is-open {
@@ -1120,9 +1106,48 @@ html.light .st-progress::after {
   min-height: 0;
 }
 
-/* Coarse pointer / phone GPU budget: disable expensive infinite multi-marker shadows */
-@media (pointer: coarse) {
-  .st-bus-dot.is-moving {
+/* Low-end phones & coarse-pointer GPU budget: single-pass blur + static background to guarantee 60fps scroll & drag */
+@media (max-width: 767px), (pointer: coarse) {
+  .liquid-glass,
+  html.light .liquid-glass {
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    background-color: var(--glass-bg-elevated);
+  }
+  .liquid-glass::before,
+  html.light .liquid-glass::before,
+  .liquid-pill::before,
+  html.light .liquid-pill::before {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .liquid-pill,
+  html.light .liquid-pill {
+    backdrop-filter: blur(10px) saturate(150%);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
+  }
+  .glass-subcard,
+  .glass-input {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .st-top-frost,
+  html.light .st-top-frost {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .st-login-map,
+  html.light .st-login-map {
+    filter: blur(16px) saturate(135%);
+  }
+  .st-drift {
+    animation: none;
+  }
+  .st-bloom {
+    filter: blur(28px);
+  }
+  .st-bus-dot.is-moving,
+  .st-bus-chip.is-selected {
     animation: none;
   }
   .st-campus-dot::after {

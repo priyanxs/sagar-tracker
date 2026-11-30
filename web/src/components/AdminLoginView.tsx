@@ -327,12 +327,22 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
 
   useEffect(() => {
     const map = leafletMapRef.current;
-    if (!map || tileRef.current) return;
-    tileRef.current = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-      maxZoom: 18,
-    }).addTo(map);
-  }, []);
+    if (!map) return;
+    if (tileRef.current) {
+      map.removeLayer(tileRef.current);
+      tileRef.current = null;
+    }
+    const isLight = theme === 'light';
+    tileRef.current = L.tileLayer(
+      isLight
+        ? 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      {
+        subdomains: isLight ? ['a', 'b', 'c', 'd'] : ['mt0', 'mt1', 'mt2', 'mt3'],
+        maxZoom: 18,
+      }
+    ).addTo(map);
+  }, [theme]);
 
   const triggerEnter = useCallback(
     (nextSession: AdminSession) => {
@@ -396,7 +406,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
   const glintY = `${(26 + pointer.y * 34).toFixed(1)}%`;
 
   return (
-    <div className="glass-scroll relative flex h-full w-full items-start justify-center overflow-x-hidden overflow-y-auto px-3.5 py-5 sm:items-center sm:p-6">
+    <div className="glass-scroll relative flex h-full w-full items-start justify-center overflow-x-hidden overflow-y-auto px-3.5 pt-14 pb-6 sm:items-center sm:p-6">
       {/* Living drifting Bhopal map backdrop */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="st-drift absolute inset-0">
@@ -407,7 +417,9 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
             style={{
               transform: entering
                 ? 'scale(1.18) translate3d(0, 0, 0)'
-                : `scale(1.08) translate3d(${pointer.x * 16}px, ${pointer.y * 16}px, 0)`,
+                : isFinePointer
+                ? `scale(1.08) translate3d(${pointer.x * 16}px, ${pointer.y * 16}px, 0)`
+                : 'scale(1.04) translate3d(0, 0, 0)',
               transition: entering
                 ? 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1), filter 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease'
                 : undefined,
