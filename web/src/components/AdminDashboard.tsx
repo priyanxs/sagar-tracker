@@ -564,89 +564,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden">
-      {/* Rich atmospheric backdrop behind frosted glass surfaces */}
+      {/* Clean architectural studio backdrop (zero neon orbs or wireframe grids) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
-        <div className="st-admin-grid absolute inset-0 opacity-90" />
-        <div
-          className="absolute -left-24 -top-24 h-[520px] w-[520px] rounded-full opacity-75"
-          style={{
-            background: 'radial-gradient(circle, var(--accent-glow) 0%, transparent 68%)',
-          }}
-        />
-        <div
-          className="hidden sm:block absolute left-1/3 top-1/4 h-[420px] w-[420px] rounded-full opacity-45"
-          style={{
-            background:
-              theme === 'dark'
-                ? 'radial-gradient(circle, rgba(20, 184, 166, 0.22) 0%, transparent 70%)'
-                : 'radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 70%)',
-          }}
-        />
-        <div
-          className="absolute -bottom-28 -right-20 h-[540px] w-[540px] rounded-full opacity-65"
-          style={{
-            background:
-              theme === 'dark'
-                ? 'radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, transparent 68%)'
-                : 'radial-gradient(circle, rgba(37, 99, 235, 0.20) 0%, transparent 68%)',
-          }}
-        />
-      </div>
+        className="st-admin-bg pointer-events-none fixed inset-0"
+      />
 
       {/* Top Admin Bar */}
-      <header className="st-hud-top relative z-30 flex flex-wrap items-center justify-between gap-2 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-5 sm:pt-4">
+      <header className="st-hud-top relative z-30 flex flex-wrap items-center justify-between gap-2 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-5 sm:pt-3.5">
         <button
           type="button"
           onClick={() => setSection('OVERVIEW')}
-          className="liquid-glass liquid-glass-elevated st-press order-1 flex h-10 shrink-0 items-center gap-2 rounded-full px-3 sm:h-11 sm:px-3.5"
+          className="liquid-glass liquid-glass-elevated st-press order-1 flex h-10 shrink-0 items-center gap-2.5 rounded-xl px-2.5 sm:h-10 sm:px-3"
         >
           <img
             src="/sistec-logo.png"
             alt="SISTec Logo"
-            className="st-sistec-logo h-7 w-7 shrink-0 object-contain"
+            className="st-sistec-logo h-6 w-6 shrink-0 object-contain"
           />
-          <span className="hidden font-display text-sm font-bold tracking-tight md:inline">
+          <span className="font-display text-[13.5px] font-semibold tracking-tight">
             Sagar Tracker
           </span>
           <span
-            className="font-mono-num rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+            className="font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
             style={{
-              background: 'rgba(59, 130, 246, 0.16)',
-              color: 'var(--accent-campus)',
-              border: '1px solid rgba(59, 130, 246, 0.34)',
+              background: 'var(--input-bg)',
+              color: 'var(--text-secondary)',
+              border: '1px solid var(--glass-border)',
             }}
           >
             Admin
           </span>
-          <span
-            className="hidden items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold tabular sm:flex"
-            style={{
-              background: 'var(--accent-live-soft)',
-              color: 'var(--accent-live)',
-              border: '1px solid var(--accent-live-border)',
-            }}
-          >
-            <span
-              className="animate-live-dot h-1.5 w-1.5 rounded-full"
-              style={{ background: 'var(--accent-live)' }}
-            />
-            {isStreamLive ? `${stats.live} LIVE` : `${stats.total} FLEET`}
-          </span>
         </button>
 
         {/* Global search: full-width second row on mobile, inline on sm+ */}
-        <div className="order-3 w-full sm:order-2 sm:w-[260px] md:w-[320px]">
-          <div className="liquid-glass liquid-glass-elevated flex h-10 items-center gap-2 rounded-full px-3.5 sm:h-11">
+        <div className="order-3 w-full sm:order-2 sm:w-[270px] md:w-[330px]">
+          <div className="liquid-glass liquid-glass-elevated flex h-10 items-center gap-2 rounded-xl px-3">
             <Search size={14} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
             <input
               ref={searchInputRef}
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter routes, drivers, vehicles…"
+              placeholder="Search routes, drivers, vehicles…"
               aria-label="Filter fleet data"
               className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--text-muted)] sm:text-[13px]"
               style={{ color: 'var(--text-primary)' }}
@@ -656,14 +616,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear filter"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-[var(--glass-bg-hover)]"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--glass-bg-hover)]"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 <X size={13} />
               </button>
             ) : (
               <kbd
-                className="hidden rounded-md px-1.5 py-0.5 font-mono-num text-[10px] font-semibold sm:inline-block"
+                className="hidden rounded px-1.5 py-0.5 font-mono-num text-[10px] font-semibold sm:inline-block"
                 style={{
                   background: 'var(--input-bg)',
                   color: 'var(--text-muted)',
@@ -677,13 +637,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Right actions */}
-        <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3 sm:gap-2">
+        <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
           <button
             type="button"
             onClick={onRefreshTelemetry}
             title="Sync live GPS telemetry"
             aria-label="Sync live GPS telemetry"
-            className="liquid-glass liquid-glass-elevated st-press flex h-10 w-10 items-center justify-center rounded-full sm:h-11 sm:w-11"
+            className="liquid-glass liquid-glass-elevated st-press flex h-10 w-10 items-center justify-center rounded-xl"
           >
             <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
           </button>
@@ -692,37 +652,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="liquid-glass liquid-glass-elevated st-press flex h-10 w-10 items-center justify-center rounded-full sm:h-11 sm:w-11"
+            className="liquid-glass liquid-glass-elevated st-press flex h-10 w-10 items-center justify-center rounded-xl"
           >
             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
 
-          <div className="liquid-glass liquid-glass-elevated flex h-10 items-center rounded-full sm:h-11 sm:gap-2 sm:pl-3 sm:pr-1.5">
-            <span
-              className="hidden h-2 w-2 rounded-full sm:inline-block"
-              style={{ background: 'var(--accent-live)' }}
-            />
-            <span className="hidden max-w-[120px] truncate text-xs font-semibold sm:inline">
-              {session.displayName}
-            </span>
-            <button
-              type="button"
-              onClick={onSignOut}
-              title="Sign out of Admin Console"
-              aria-label="Sign out"
-              className="st-press flex h-10 w-10 items-center justify-center gap-1 rounded-full text-xs font-medium transition-colors hover:bg-[var(--glass-bg-hover)] sm:h-8 sm:w-auto sm:px-2.5"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <LogOut size={14} />
-              <span className="hidden md:inline">Sign out</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onSignOut}
+            title="Sign out of Admin Console"
+            aria-label="Sign out"
+            className="liquid-glass liquid-glass-elevated st-press flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors hover:bg-[var(--glass-bg-hover)]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <LogOut size={14} />
+            <span className="hidden sm:inline">Sign out</span>
+          </button>
         </div>
       </header>
 
-      {/* Mobile horizontal section switcher + quick actions */}
-      <div className="relative z-20 px-3.5 pb-2 lg:hidden">
-        <div className="glass-scroll flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Mobile clean section switcher */}
+      <nav aria-label="Admin sections" className="relative z-20 px-3.5 pb-2 lg:hidden">
+        <div className="glass-scroll flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = section === item.id;
@@ -731,7 +682,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className="st-press flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all duration-200"
+                className="st-press flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
                 style={{
                   background: active ? 'var(--cta-bg)' : 'var(--glass-bg-elevated)',
                   color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
@@ -743,45 +694,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setEditingRoute(null)}
-            className="st-press flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold"
-            style={{
-              background: 'var(--accent-live-soft)',
-              color: 'var(--accent-live)',
-              border: '1px solid var(--accent-live-border)',
-            }}
-          >
-            <Plus size={13} />
-            <span>Add</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowExcelImport(true)}
-            className="liquid-pill st-press flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold"
-          >
-            <FileSpreadsheet size={13} style={{ color: 'var(--accent-live)' }} />
-            <span>Excel</span>
-          </button>
         </div>
-      </div>
+      </nav>
 
       {/* Main Workspace */}
-      <div className="relative z-10 flex min-h-0 flex-1 gap-4 px-3 pb-3 sm:px-5 sm:pb-5">
-        {/* Desktop Floating Sidebar */}
-        <aside className="st-hud-sheet hidden w-[236px] shrink-0 flex-col justify-between lg:flex">
-          <div className="liquid-glass liquid-glass-elevated flex flex-col gap-1.5 rounded-[24px] p-3">
-            <div className="px-2.5 pt-1 pb-2">
-              <div
-                className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-                style={{ color: 'var(--text-muted)' }}
-              >
-                Dispatch Console
+      <div className="relative z-10 flex min-h-0 flex-1 gap-4 px-3.5 pb-3.5 sm:px-5 sm:pb-5">
+        {/* Desktop Sidebar */}
+        <aside className="st-hud-sheet hidden w-[224px] shrink-0 flex-col justify-between gap-3 lg:flex">
+          <div className="liquid-glass liquid-glass-elevated flex flex-col gap-1 rounded-2xl p-2.5">
+            <div className="flex items-center justify-between px-2.5 pt-1 pb-2">
+              <div>
+                <div
+                  className="text-[10px] font-semibold uppercase tracking-[0.12em]"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Operations
+                </div>
+                <div className="mt-0.5 text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  {session.displayName}
+                </div>
               </div>
-              <div className="mt-0.5 text-xs font-semibold">
-                {session.role}
-              </div>
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: isStreamLive ? 'var(--accent-live)' : 'var(--text-muted)' }}
+                title={isStreamLive ? 'Live telemetry connected' : 'Snapshot mode'}
+              />
             </div>
 
             {NAV_ITEMS.map((item) => {
@@ -801,22 +738,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setSection(item.id)}
-                  className="st-press flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition-all duration-200"
+                  className="st-press flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[12.5px] font-medium transition-colors"
                   style={{
-                    background: active ? 'var(--cta-bg)' : 'transparent',
-                    color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
+                    background: active ? 'var(--glass-bg-hover)' : 'transparent',
+                    color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    border: `1px solid ${active ? 'var(--glass-border)' : 'transparent'}`,
                   }}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon size={15} />
+                    <Icon
+                      size={14}
+                      style={{ color: active ? 'var(--accent-live)' : 'var(--text-muted)' }}
+                    />
                     <span>{item.label}</span>
                   </span>
                   {badge !== null && (
                     <span
-                      className="font-mono-num rounded-full px-2 py-0.5 text-[10px] font-bold tabular"
+                      className="font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular"
                       style={{
-                        background: active ? 'rgba(128,128,128,0.22)' : 'var(--input-bg)',
-                        color: active ? 'var(--cta-fg)' : 'var(--text-muted)',
+                        background: 'var(--input-bg)',
+                        color: active ? 'var(--text-primary)' : 'var(--text-muted)',
                       }}
                     >
                       {badge}
@@ -831,16 +772,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={() => setEditingRoute(null)}
-              className="uber-cta st-press flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs"
+              className="uber-cta st-press flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs"
             >
               <Plus size={14} />
-              <span>Add Bus Route</span>
+              <span>Add Route</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowExcelImport(true)}
-              className="liquid-pill st-press flex w-full items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-semibold"
+              className="liquid-pill st-press flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold"
             >
               <FileSpreadsheet size={14} style={{ color: 'var(--accent-live)' }} />
               <span>Import Excel</span>
@@ -848,13 +789,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Bottom status & reset card */}
-          <div className="liquid-glass liquid-glass-elevated space-y-2.5 rounded-[24px] p-4">
+          <div className="liquid-glass liquid-glass-elevated space-y-2 rounded-2xl p-3.5">
             <div className="flex items-center justify-between text-[11px]">
               <span style={{ color: 'var(--text-muted)' }}>Last GPS sync</span>
               <span className="font-mono-num font-semibold">{lastSyncLabel}</span>
             </div>
             <div className="flex items-center justify-between text-[11px]">
-              <span style={{ color: 'var(--text-muted)' }}>Total stops</span>
+              <span style={{ color: 'var(--text-muted)' }}>Mapped stops</span>
               <span className="font-mono-num font-semibold">{stats.totalStops}</span>
             </div>
             {hasOverrides && (
@@ -867,7 +808,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         onResetOverrides();
                         setConfirmReset(false);
                       }}
-                      className="flex-1 rounded-xl py-1.5 text-[11px] font-semibold text-white"
+                      className="flex-1 rounded-lg py-1.5 text-[11px] font-semibold text-white"
                       style={{ background: 'var(--accent-danger)' }}
                     >
                       Confirm reset
@@ -875,7 +816,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmReset(false)}
-                      className="rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
+                      className="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold"
                       style={{
                         background: 'var(--input-bg)',
                         color: 'var(--text-secondary)',
@@ -888,10 +829,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmReset(true)}
-                    className="st-press flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+                    className="st-press flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors hover:bg-[var(--glass-bg-hover)]"
                     style={{
                       color: 'var(--accent-warn)',
-                      border: '1px solid rgba(245, 158, 11, 0.3)',
+                      border: '1px solid rgba(245, 158, 11, 0.28)',
                     }}
                   >
                     <RotateCcw size={12} />
@@ -911,7 +852,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {/* Instant Search Quick-Jump Strip on Overview */}
               {qLower && (
                 <div
-                  className="liquid-glass liquid-glass-elevated st-pop-in rounded-[20px] p-3.5"
+                  className="liquid-glass liquid-glass-elevated st-pop-in rounded-2xl p-3.5"
                   style={{ borderColor: 'var(--accent-live-border)' }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -939,15 +880,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           key={r.id}
                           type="button"
                           onClick={() => handleLocateOnOverview(r)}
-                          className="glass-subcard st-press flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition-colors hover:bg-[var(--glass-bg-hover)]"
+                          className="glass-subcard st-press flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs transition-colors hover:bg-[var(--glass-bg-hover)]"
                         >
                           <span
-                            className="font-mono-num rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                            className="font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold"
                             style={{ background: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
                           >
                             R{r.shortNo}
                           </span>
-                          <span className="font-semibold">{r.area}</span>
+                          <span className="font-medium">{r.area}</span>
                           <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                             · {r.driver.name}
                           </span>
@@ -966,18 +907,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setFleetFilter('ALL');
                     setSection('FLEET');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:border-[var(--glass-border-strong)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                       Total Fleet
                     </span>
-                    <Bus size={15} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
+                    <Bus size={14} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
                   </div>
-                  <div className="font-mono-num mt-1.5 text-xl font-bold tabular sm:mt-2 sm:text-2xl">
+                  <div className="font-mono-num mt-1.5 text-xl font-semibold tabular sm:text-2xl">
                     {stats.total}
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
                     {stats.totalStops} stops · {stats.noStops} direct
                   </div>
                 </button>
@@ -988,24 +929,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setTelemetryFilter('FRESH');
                     setSection('TELEMETRY');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:border-[var(--glass-border-strong)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                       Live GPS
                     </span>
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ background: 'var(--accent-campus)' }}
                     />
                   </div>
-                  <div
-                    className="font-mono-num mt-1.5 text-xl font-bold tabular sm:mt-2 sm:text-2xl"
-                    style={{ color: 'var(--accent-campus)' }}
-                  >
+                  <div className="font-mono-num mt-1.5 text-xl font-semibold tabular sm:text-2xl">
                     {stats.live}
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
                     {Math.round((stats.live / Math.max(1, stats.total)) * 100)}% reporting live
                   </div>
                 </button>
@@ -1016,25 +954,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setTelemetryFilter('MOVING');
                     setSection('TELEMETRY');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:border-[var(--glass-border-strong)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                       Moving Now
                     </span>
                     <span
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${stats.moving > 0 ? 'animate-live-dot' : ''}`}
+                      className={`h-2 w-2 shrink-0 rounded-full ${stats.moving > 0 ? 'animate-live-dot' : ''}`}
                       style={{ background: 'var(--accent-live)' }}
                     />
                   </div>
-                  <div
-                    className="font-mono-num mt-1.5 text-xl font-bold tabular sm:mt-2 sm:text-2xl"
-                    style={{ color: 'var(--accent-live)' }}
-                  >
+                  <div className="font-mono-num mt-1.5 text-xl font-semibold tabular sm:text-2xl">
                     {stats.moving}
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                    {stats.moving > 0 ? `Avg ${stats.avgSpeed} km/h speed` : `${stats.stoppedOrIdle} parked / idle`}
+                  <div className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                    {stats.moving > 0 ? `Avg ${stats.avgSpeed} km/h` : `${stats.stoppedOrIdle} parked`}
                   </div>
                 </button>
 
@@ -1044,32 +979,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setFleetFilter('INACTIVE');
                     setSection('FLEET');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:border-[var(--glass-border-strong)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                       Offline
                     </span>
-                    <AlertTriangle size={15} className="shrink-0" style={{ color: 'var(--accent-warn)' }} />
+                    <AlertTriangle
+                      size={14}
+                      className="shrink-0"
+                      style={{ color: stats.inactive > 0 ? 'var(--accent-warn)' : 'var(--text-muted)' }}
+                    />
                   </div>
-                  <div
-                    className="font-mono-num mt-1.5 text-xl font-bold tabular sm:mt-2 sm:text-2xl"
-                    style={{ color: stats.inactive > 0 ? 'var(--accent-warn)' : 'var(--text-primary)' }}
-                  >
+                  <div className="font-mono-num mt-1.5 text-xl font-semibold tabular sm:text-2xl">
                     {stats.inactive}
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                  <div className="mt-1 text-[11px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
                     {advisories.length} active advisories
                   </div>
                 </button>
               </div>
 
               {/* Fleet Health Distribution Strip */}
-              <div className="liquid-glass liquid-glass-elevated rounded-[20px] p-3.5 sm:rounded-[22px] sm:p-4">
+              <div className="liquid-glass liquid-glass-elevated rounded-2xl p-3.5 sm:p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-xs font-semibold">Fleet Status Distribution</div>
-                    <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    <div className="hidden text-[11px] sm:block" style={{ color: 'var(--text-muted)' }}>
                       Real-time split across moving, parked/idle, and offline units
                     </div>
                   </div>
@@ -1080,17 +1016,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent-campus)' }} />
-                      Stopped / Idle ({stats.stoppedOrIdle})
+                      Idle ({stats.stoppedOrIdle})
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--text-muted)' }} />
-                      Inactive ({stats.inactive})
+                      Offline ({stats.inactive})
                     </span>
                   </div>
                 </div>
 
                 <div
-                  className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full"
+                  className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full"
                   style={{ background: 'var(--input-bg)' }}
                 >
                   <div
@@ -1119,8 +1055,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
 
               {/* Interactive Live Fleet Map + Selected Route Inspector */}
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <div className="liquid-glass liquid-glass-elevated relative h-[300px] overflow-hidden rounded-[24px] sm:h-[380px] xl:col-span-2 xl:h-[430px]">
+              <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-3">
+                <div className="liquid-glass liquid-glass-elevated relative h-[250px] overflow-hidden rounded-2xl sm:h-[360px] xl:col-span-2 xl:h-[420px]">
                   <MpBusMap
                     routes={routes}
                     selectedRoute={selectedRoute}
@@ -1141,9 +1077,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   />
 
                   {/* Embedded Map Controls */}
-                  <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex flex-col items-start gap-1.5 sm:inset-x-3 sm:top-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                  <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex flex-wrap items-center justify-between gap-1.5 sm:inset-x-3 sm:top-3">
                     <div
-                      className="liquid-glass liquid-glass-elevated pointer-events-auto flex items-center gap-0.5 rounded-full p-1 sm:gap-1"
+                      className="liquid-glass liquid-glass-elevated pointer-events-auto flex items-center gap-0.5 rounded-xl p-1"
                     >
                       {(
                         [
@@ -1161,7 +1097,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setActiveRegion(r.id);
                               setRegionSignal((prev) => ({ mode: r.id, seq: prev.seq + 1 }));
                             }}
-                            className="rounded-full px-2 py-1 text-[10.5px] font-semibold transition-colors sm:px-2.5 sm:text-[11px]"
+                            className="rounded-lg px-2 py-1 text-[10.5px] font-semibold transition-colors sm:px-2.5 sm:text-[11px]"
                             style={{
                               background: active ? 'var(--cta-bg)' : 'transparent',
                               color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
@@ -1173,7 +1109,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       })}
                     </div>
 
-                    <div className="liquid-glass liquid-glass-elevated pointer-events-auto flex items-center gap-0.5 rounded-full p-1 sm:gap-1">
+                    <div className="liquid-glass liquid-glass-elevated pointer-events-auto flex items-center gap-0.5 rounded-xl p-1">
                       {(['LIGHT', 'DARK', 'SATELLITE'] as MapLayerMode[]).map((l) => {
                         const active = mapLayer === l;
                         return (
@@ -1181,7 +1117,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             key={l}
                             type="button"
                             onClick={() => onChangeMapLayer(l)}
-                            className="flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold transition-colors sm:px-2.5 sm:text-[11px]"
+                            className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-semibold transition-colors sm:px-2.5 sm:text-[11px]"
                             style={{
                               background: active ? 'var(--cta-bg)' : 'transparent',
                               color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
@@ -1197,7 +1133,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 {/* Selected Route Quick Inspector (matched height + internal scroll + pinned actions) */}
-                <div className="liquid-glass liquid-glass-elevated flex flex-col overflow-hidden rounded-[24px] p-4 xl:h-[430px]">
+                <div className="liquid-glass liquid-glass-elevated flex flex-col overflow-hidden rounded-2xl p-4 xl:h-[420px]">
                   {selectedRoute ? (
                     <>
                       <div className="glass-scroll min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
@@ -1336,7 +1272,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => setEditingRoute(selectedRoute)}
-                          className="uber-cta st-press flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs"
+                          className="uber-cta st-press flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs"
                         >
                           <Edit3 size={13} />
                           <span>Edit Route</span>
@@ -1344,7 +1280,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => handleLocateOnOverview(selectedRoute)}
-                          className="liquid-pill st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                          className="liquid-pill st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                           title="Focus bus on map"
                           aria-label="Focus bus on map"
                         >
@@ -1352,7 +1288,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </button>
                         <a
                           href={`tel:${selectedRoute.driver.phone}`}
-                          className="liquid-pill st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                          className="liquid-pill st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                           title="Call driver"
                           aria-label="Call driver"
                         >
@@ -1370,7 +1306,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Bottom Quick Row: Active Advisories + Quick Actions */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="liquid-glass liquid-glass-elevated rounded-[24px] p-4">
+                <div className="liquid-glass liquid-glass-elevated rounded-2xl p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold">Active Transit Advisories</div>
                     <button
@@ -1409,7 +1345,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
 
-                <div className="liquid-glass liquid-glass-elevated flex flex-col justify-between rounded-[24px] p-4">
+                <div className="liquid-glass liquid-glass-elevated flex flex-col justify-between rounded-2xl p-4">
                   <div>
                     <div className="text-xs font-semibold">Quick Operations &amp; Excel Tools</div>
                     <p className="mt-1 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
@@ -1417,11 +1353,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </p>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  <div className="mt-4 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setShowExcelImport(true)}
-                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
+                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold"
                     >
                       <FileSpreadsheet size={14} style={{ color: 'var(--accent-live)' }} />
                       <span>Import Excel (.xlsx)</span>
@@ -1429,7 +1365,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => setEditingRoute(null)}
-                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
+                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold"
                     >
                       <Plus size={14} style={{ color: 'var(--accent-live)' }} />
                       <span>New Route</span>
@@ -1440,7 +1376,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         exportRoutesToExcel(rawRoutes);
                         onShowToast(`Exported ${rawRoutes.length} routes to Excel (.xlsx)`, 'live');
                       }}
-                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
+                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold"
                     >
                       <Download size={14} />
                       <span>Export Excel (.xlsx)</span>
@@ -1451,7 +1387,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         downloadSampleRoutesExcel();
                         onShowToast('Downloaded starter Excel template', 'live');
                       }}
-                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-semibold"
+                      className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold"
                     >
                       <Download size={14} style={{ color: 'var(--accent-campus)' }} />
                       <span>Excel Template</span>
@@ -1465,9 +1401,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* ================= FLEET & ROUTES ================= */}
           {section === 'FLEET' && (
             <div key="sec-fleet" className="st-view-enter space-y-3.5 sm:space-y-4">
-              <div className="liquid-glass liquid-glass-elevated flex flex-wrap items-center justify-between gap-3 rounded-[20px] p-3.5 sm:rounded-[22px] sm:p-4">
+              <div className="liquid-glass liquid-glass-elevated flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 sm:p-4">
                 <div>
-                  <h2 className="font-display text-base font-bold tracking-tight">
+                  <h2 className="font-display text-base font-semibold tracking-tight">
                     Fleet &amp; Route Directory
                   </h2>
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -1480,7 +1416,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowExcelImport(true)}
-                    className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold sm:px-3.5"
+                    className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold sm:px-3.5"
                   >
                     <Upload size={13} style={{ color: 'var(--accent-live)' }} />
                     <span>Import Excel</span>
@@ -1491,7 +1427,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       downloadSampleRoutesExcel();
                       onShowToast('Downloaded starter Excel template', 'live');
                     }}
-                    className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold sm:px-3.5"
+                    className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold sm:px-3.5"
                   >
                     <FileSpreadsheet size={13} style={{ color: 'var(--accent-campus)' }} />
                     <span>Template</span>
@@ -1502,7 +1438,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       exportRoutesToExcel(rawRoutes);
                       onShowToast(`Exported ${rawRoutes.length} routes to Excel (.xlsx)`, 'live');
                     }}
-                    className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold sm:px-3.5"
+                    className="liquid-pill st-press flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold sm:px-3.5"
                   >
                     <Download size={13} />
                     <span>Export Excel</span>
@@ -1510,7 +1446,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={handleExportRoutesJson}
-                    className="liquid-pill st-press hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold sm:flex"
+                    className="liquid-pill st-press hidden items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold sm:flex"
                   >
                     <Download size={13} />
                     <span>JSON</span>
@@ -1518,7 +1454,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingRoute(null)}
-                    className="uber-cta st-press col-span-2 flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs sm:col-span-1"
+                    className="uber-cta st-press col-span-2 flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:col-span-1"
                   >
                     <Plus size={14} />
                     <span>Add Route</span>
@@ -1535,7 +1471,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       { id: 'MOVING', label: `Moving (${stats.moving})` },
                       { id: 'LIVE', label: `Live GPS (${stats.live})` },
                       { id: 'INACTIVE', label: `Inactive (${stats.inactive})` },
-                      { id: 'NO_STOPS', label: `Direct / No Stops (${stats.noStops})` },
+                      { id: 'NO_STOPS', label: `Direct (${stats.noStops})` },
                     ] as { id: FleetFilter; label: string }[]
                   ).map((f) => {
                     const active = fleetFilter === f.id;
@@ -1544,7 +1480,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         key={f.id}
                         type="button"
                         onClick={() => setFleetFilter(f.id)}
-                        className="st-press shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200"
+                        className="st-press shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors"
                         style={{
                           background: active ? 'var(--cta-bg)' : 'var(--glass-bg-elevated)',
                           color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
@@ -1557,13 +1493,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   })}
                 </div>
 
-                <label className="liquid-glass liquid-glass-elevated flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
+                <label className="liquid-glass liquid-glass-elevated flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium">
                   <ArrowUpDown size={12} style={{ color: 'var(--text-muted)' }} />
                   <select
                     aria-label="Sort routes"
                     value={fleetSort}
                     onChange={(e) => setFleetSort(e.target.value as FleetSort)}
-                    className="bg-transparent text-xs font-semibold outline-none"
+                    className="bg-transparent text-xs font-medium outline-none"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     <option value="ROUTE_NO">Route #</option>
@@ -1577,14 +1513,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {/* Sticky Bulk Selection Toolbar */}
               {selectedIds.size > 0 && (
                 <div
-                  className="liquid-glass liquid-glass-elevated st-pop-in sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-3 sm:px-4"
+                  className="liquid-glass liquid-glass-elevated st-pop-in sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 sm:px-4"
                   style={{
                     borderColor: 'var(--accent-live-border)',
                   }}
                 >
                   <div className="flex items-center gap-2.5">
                     <span
-                      className="font-mono-num flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold"
+                      className="font-mono-num flex h-6 items-center rounded-lg px-2.5 text-[11px] font-semibold"
                       style={{
                         background: 'var(--accent-live-soft)',
                         color: 'var(--accent-live)',
@@ -1598,7 +1534,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         setSelectedIds(new Set());
                         setConfirmBulkDelete(false);
                       }}
-                      className="text-xs font-semibold underline-offset-4 hover:underline"
+                      className="text-xs font-medium underline-offset-4 hover:underline"
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       Clear selection
@@ -1615,7 +1551,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             setSelectedIds(new Set());
                             setConfirmBulkDelete(false);
                           }}
-                          className="st-press flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white"
+                          className="st-press flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white"
                           style={{ background: 'var(--accent-danger)' }}
                         >
                           <Trash2 size={13} />
@@ -1624,7 +1560,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => setConfirmBulkDelete(false)}
-                          className="liquid-pill st-press rounded-full px-3 py-1.5 text-xs font-semibold"
+                          className="liquid-pill st-press rounded-xl px-3 py-1.5 text-xs font-semibold"
                         >
                           Cancel
                         </button>
@@ -1633,7 +1569,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmBulkDelete(true)}
-                        className="st-press flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white"
+                        className="st-press flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white"
                         style={{ background: 'var(--accent-danger)' }}
                       >
                         <Trash2 size={13} />
@@ -1645,7 +1581,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               )}
 
               {/* Routes List with Tick-Mark Multi-Select */}
-              <div className="liquid-glass liquid-glass-elevated divide-y overflow-hidden rounded-[22px] sm:rounded-[24px]" style={{ borderColor: 'var(--hairline)' }}>
+              <div className="liquid-glass liquid-glass-elevated divide-y overflow-hidden rounded-2xl" style={{ borderColor: 'var(--hairline)' }}>
                 {filteredRoutes.length > 0 && (
                   <div
                     className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs sm:px-4"
@@ -1659,7 +1595,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       role="checkbox"
                       aria-checked={allFilteredSelected ? true : someFilteredSelected ? 'mixed' : false}
                       onClick={toggleSelectAllFiltered}
-                      className="flex items-center gap-2.5 py-0.5 font-semibold transition-colors"
+                      className="flex items-center gap-2.5 py-0.5 font-medium transition-colors"
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       <span
@@ -1689,7 +1625,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </span>
                     </button>
                     <span className="hidden text-[11px] sm:inline" style={{ color: 'var(--text-muted)' }}>
-                      Tip: Hold Shift + click ticks to select a range
+                      Hold Shift + click ticks to select a range
                     </span>
                   </div>
                 )}
@@ -1705,7 +1641,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     return (
                       <div
                         key={route.id}
-                        className="flex flex-col justify-between gap-2.5 px-3.5 py-3.5 transition-colors hover:bg-[var(--glass-bg-hover)] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
+                        className="flex flex-col justify-between gap-2.5 px-3.5 py-3 transition-colors hover:bg-[var(--glass-bg-hover)] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
                         style={{
                           borderColor: 'var(--hairline)',
                           background: isTicked ? 'var(--accent-live-soft)' : undefined,
@@ -1718,7 +1654,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             aria-checked={isTicked}
                             aria-label={`Select ${route.route_no}`}
                             onClick={(e) => toggleSelectRoute(route.id, idx, e.shiftKey)}
-                            className="st-press flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-all duration-150 sm:h-5 sm:w-5"
+                            className="st-press flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all duration-150"
                             style={{
                               background: isTicked ? 'var(--accent-live)' : 'var(--input-bg)',
                               borderColor: isTicked ? 'var(--accent-live)' : 'var(--glass-border-strong)',
@@ -1728,15 +1664,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {isTicked && <Check size={12} strokeWidth={3} className="st-check-pop" />}
                           </button>
 
-                          <span className="glass-subcard font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold">
+                          <span className="glass-subcard font-mono-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold sm:h-10 sm:w-10">
                             R{route.shortNo}
                           </span>
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                              <span className="truncate text-sm font-semibold">{route.area}</span>
+                              <span className="truncate text-[13.5px] font-semibold sm:text-sm">{route.area}</span>
                               <span
-                                className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                className="rounded-md px-1.5 py-0.5 text-[10px] font-medium"
                                 style={{
                                   background: route.isMoving
                                     ? 'var(--accent-live-soft)'
@@ -1767,7 +1703,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             type="button"
                             onClick={() => handleLocateOnOverview(route)}
                             title="Inspect on map"
-                            className="liquid-pill st-press flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold"
+                            className="liquid-pill st-press flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
                           >
                             <MapPin size={12} style={{ color: 'var(--accent-live)' }} />
                             <span>Map</span>
@@ -1776,7 +1712,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => setEditingRoute(route)}
-                            className="liquid-pill st-press flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold"
+                            className="liquid-pill st-press flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
                           >
                             <Edit3 size={12} />
                             <span>Edit</span>
@@ -1790,7 +1726,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   onDeleteRoutes([route.id]);
                                   setConfirmDeleteRouteId(null);
                                 }}
-                                className="rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                                className="rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-white"
                                 style={{ background: 'var(--accent-danger)' }}
                               >
                                 Delete
@@ -1798,7 +1734,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteRouteId(null)}
-                                className="rounded-full px-2 py-1.5 text-[11px] font-semibold"
+                                className="rounded-xl px-2 py-1.5 text-[11px] font-semibold"
                                 style={{
                                   background: 'var(--input-bg)',
                                   color: 'var(--text-secondary)',
@@ -1812,7 +1748,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               type="button"
                               onClick={() => setConfirmDeleteRouteId(route.id)}
                               aria-label={`Delete ${route.route_no}`}
-                              className="st-press flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-red-500/15"
+                              className="st-press flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-red-500/15"
                               style={{ color: 'var(--accent-danger)' }}
                             >
                               <Trash2 size={13} />
@@ -1830,7 +1766,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* ================= LIVE TELEMETRY ================= */}
           {section === 'TELEMETRY' && (
             <div key="sec-telemetry" className="st-view-enter space-y-4">
-              <div className="liquid-glass liquid-glass-elevated flex flex-wrap items-center justify-between gap-3 rounded-[22px] p-4">
+              <div className="liquid-glass liquid-glass-elevated flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
                 <div>
                   <h2 className="font-display text-base font-bold tracking-tight">
                     Live GPS Telemetry Feed
@@ -1843,7 +1779,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={onRefreshTelemetry}
-                    className="liquid-pill st-press flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold"
+                    className="liquid-pill st-press flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
                   >
                     <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
                     <span>Refresh GPS</span>
@@ -1851,7 +1787,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={handleExportTelemetryCsv}
-                    className="uber-cta st-press flex items-center gap-1.5 rounded-full px-4 py-2 text-xs"
+                    className="uber-cta st-press flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
                   >
                     <Download size={13} />
                     <span>Export CSV</span>
@@ -1874,7 +1810,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       key={f.id}
                       type="button"
                       onClick={() => setTelemetryFilter(f.id)}
-                      className="st-press rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200"
+                      className="st-press rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all duration-200"
                       style={{
                         background: active ? 'var(--cta-bg)' : 'var(--glass-bg-elevated)',
                         color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
@@ -1893,7 +1829,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   return (
                     <div
                       key={r.id}
-                      className="liquid-glass liquid-glass-elevated flex flex-col justify-between gap-3 rounded-[22px] p-4"
+                      className="liquid-glass liquid-glass-elevated flex flex-col justify-between gap-3 rounded-2xl p-4"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -1973,7 +1909,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {section === 'DRIVERS' && (
             <div key="sec-drivers" className="st-view-enter grid grid-cols-1 gap-4 xl:grid-cols-3">
               {/* Driver Roster */}
-              <div className="liquid-glass liquid-glass-elevated overflow-hidden rounded-[24px] xl:col-span-2">
+              <div className="liquid-glass liquid-glass-elevated overflow-hidden rounded-2xl xl:col-span-2">
                 <div
                   className="flex items-center justify-between gap-2 border-b px-5 py-4"
                   style={{ borderColor: 'var(--hairline)' }}
@@ -2013,14 +1949,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => handleCopy(copyId, 'Driver phone', r.driver.phone)}
-                            className="liquid-pill st-press flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold"
+                            className="liquid-pill st-press flex h-8 items-center gap-1 rounded-xl px-3 text-[11px] font-semibold"
                           >
                             {copiedKey === copyId ? <Check size={12} style={{ color: 'var(--accent-live)' }} /> : <Copy size={12} />}
                             <span>Copy</span>
                           </button>
                           <a
                             href={`tel:${r.driver.phone}`}
-                            className="liquid-pill st-press flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold"
+                            className="liquid-pill st-press flex h-8 items-center gap-1 rounded-xl px-3 text-[11px] font-semibold"
                           >
                             <Phone size={12} style={{ color: 'var(--accent-live)' }} />
                             <span>Call</span>
@@ -2028,7 +1964,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => setEditingRoute(r)}
-                            className="liquid-pill st-press flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold"
+                            className="liquid-pill st-press flex h-8 items-center gap-1 rounded-xl px-3 text-[11px] font-semibold"
                           >
                             <Edit3 size={12} />
                             <span>Edit</span>
@@ -2042,7 +1978,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Supervision / Helpdesk Contacts */}
               <div className="space-y-4">
-                <div className="liquid-glass liquid-glass-elevated rounded-[24px] p-4">
+                <div className="liquid-glass liquid-glass-elevated rounded-2xl p-4">
                   <h3 className="font-display text-sm font-bold tracking-tight">
                     Transport Supervision Contacts
                   </h3>
@@ -2105,7 +2041,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Add/Edit Supervision Form */}
                 <form
                   onSubmit={handleSubmitHelpdesk}
-                  className="liquid-glass liquid-glass-elevated space-y-3 rounded-[24px] p-4"
+                  className="liquid-glass liquid-glass-elevated space-y-3 rounded-2xl p-4"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold">
@@ -2158,7 +2094,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   />
                   <button
                     type="submit"
-                    className="uber-cta st-press w-full rounded-full py-2.5 text-xs sm:py-2"
+                    className="uber-cta st-press w-full rounded-xl py-2.5 text-xs sm:py-2"
                   >
                     {editingHdIdx !== null ? 'Update Contact' : 'Add Contact'}
                   </button>
@@ -2173,7 +2109,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {/* Composer */}
               <form
                 onSubmit={handleSubmitAdvisory}
-                className="liquid-glass liquid-glass-elevated h-fit space-y-3 rounded-[24px] p-4 sm:p-5"
+                className="liquid-glass liquid-glass-elevated h-fit space-y-3 rounded-2xl p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -2263,7 +2199,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <button
                   type="submit"
-                  className="uber-cta st-press flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs"
+                  className="uber-cta st-press flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs"
                 >
                   <Megaphone size={13} />
                   <span>{editingAdvId ? 'Update Advisory' : 'Publish Advisory'}</span>
@@ -2271,7 +2207,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </form>
 
               {/* Advisory List */}
-              <div className="liquid-glass liquid-glass-elevated space-y-3 rounded-[24px] p-5 lg:col-span-2">
+              <div className="liquid-glass liquid-glass-elevated space-y-3 rounded-2xl p-5 lg:col-span-2">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-base font-bold tracking-tight">
                     Published Advisories ({advisories.length})
@@ -2332,7 +2268,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 setAdvRouteHint(adv.routeHint ?? '');
                               }}
                               aria-label="Edit advisory"
-                              className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--glass-bg-hover)]"
+                              className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-[var(--glass-bg-hover)]"
                               style={{ color: 'var(--text-secondary)' }}
                             >
                               <Edit3 size={13} />
@@ -2344,7 +2280,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 onShowToast('Advisory deleted', 'info');
                               }}
                               aria-label="Delete advisory"
-                              className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-red-500/15"
+                              className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-red-500/15"
                               style={{ color: 'var(--accent-danger)' }}
                             >
                               <Trash2 size={13} />

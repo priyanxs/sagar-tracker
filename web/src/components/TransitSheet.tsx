@@ -567,12 +567,12 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const showPeekSummary = mobileMode === 'peek' && !dragAbovePeek;
 
   const mobileFrameClass = isDraggingSheet
-    ? 'bottom-0 left-0 right-0 rounded-t-[24px]'
+    ? 'bottom-0 left-0 right-0 rounded-t-[20px]'
     : mobileMode === 'full'
-    ? 'bottom-0 left-0 right-0 top-[60px] rounded-t-[24px]'
+    ? 'bottom-0 left-0 right-0 top-[60px] rounded-t-[20px]'
     : mobileMode === 'peek'
-    ? 'bottom-0 left-0 right-0 h-auto rounded-t-[24px] md:h-auto'
-    : 'bottom-0 left-0 right-0 h-[43dvh] min-h-[250px] max-h-[380px] rounded-t-[24px] md:h-auto md:max-h-none';
+    ? 'bottom-0 left-0 right-0 h-auto rounded-t-[20px] md:h-auto'
+    : 'bottom-0 left-0 right-0 h-[43dvh] min-h-[250px] max-h-[380px] rounded-t-[20px] md:h-auto md:max-h-none';
 
   const combinedAsideStyle: React.CSSProperties | undefined = !isDesktop
     ? isDraggingSheet
@@ -1096,7 +1096,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               {/* Header & Tabs */}
           <div
             onPointerDown={onMobileHeaderPointerDown}
-            className="border-b px-4 pb-2.5 pt-2 md:pt-3.5"
+            className="border-b px-3.5 pb-2 pt-1.5 md:px-4 md:pb-2.5 md:pt-3.5"
             style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'pan-x' }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1119,10 +1119,10 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               </button>
             </div>
 
-            {/* Mobile region switcher (All MP | Bhopal | SISTec GN) with sliding pill */}
+            {/* Tablet region switcher (All MP | Bhopal | SISTec GN) — hidden on phone since map pill handles MP toggle */}
             {onSelectRegion && (
               <div
-                className="relative mt-2 grid grid-cols-3 rounded-xl p-0.5 lg:hidden"
+                className="relative mt-2 hidden grid-cols-3 rounded-xl p-0.5 md:grid lg:hidden"
                 style={{
                   background: 'var(--input-bg)',
                   border: '1px solid var(--glass-border)',
@@ -1167,15 +1167,15 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               </div>
             )}
 
-            {/* Compact interactive stats strip (single-line on mobile, detailed on md+) */}
-            <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {/* Interactive stats strip (desktop/tablet only; mobile uses clean header counts + tabs) */}
+            <div className="mt-2 hidden grid-cols-3 gap-1.5 md:grid">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('LIVE');
                   setAreaFilter('ALL');
                 }}
-                className="st-press flex items-center justify-between rounded-xl px-2 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)] md:px-2.5"
+                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
                 style={{
                   background:
                     activeTab === 'LIVE' ? 'var(--accent-live-soft)' : 'var(--input-bg)',
@@ -1191,7 +1191,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   />
                   Moving
                 </span>
-                <span className="font-mono-num text-xs font-bold tabular md:text-sm" style={{ color: movingCount > 0 ? 'var(--accent-live)' : 'var(--text-primary)' }}>
+                <span className="font-mono-num text-sm font-bold tabular" style={{ color: movingCount > 0 ? 'var(--accent-live)' : 'var(--text-primary)' }}>
                   {movingCount}
                 </span>
               </button>
@@ -1202,7 +1202,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   setActiveTab('LIVE');
                   setAreaFilter('LIVE');
                 }}
-                className="st-press flex items-center justify-between rounded-xl px-2 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)] md:px-2.5"
+                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
                 style={{
                   background:
                     activeTab === 'LIVE' && areaFilter === 'LIVE'
@@ -1219,7 +1219,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--accent-campus)' }} />
                   Live
                 </span>
-                <span className="font-mono-num text-xs font-bold tabular md:text-sm" style={{ color: 'var(--accent-campus)' }}>
+                <span className="font-mono-num text-sm font-bold tabular" style={{ color: 'var(--accent-campus)' }}>
                   {liveCount}
                 </span>
               </button>
@@ -1230,7 +1230,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   setActiveTab('ROUTES');
                   setAreaFilter('ALL');
                 }}
-                className="st-press flex items-center justify-between rounded-xl px-2 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)] md:px-2.5"
+                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
                 style={{
                   background:
                     activeTab === 'ROUTES' ? 'var(--glass-bg-hover)' : 'var(--input-bg)',
@@ -1243,7 +1243,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   <Bus size={11} />
                   Fleet
                 </span>
-                <span className="font-mono-num text-xs font-bold tabular md:text-sm">
+                <span className="font-mono-num text-sm font-bold tabular">
                   {routes.length}
                 </span>
               </button>
@@ -1544,16 +1544,16 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   return (
                     <div
                       key={route.id}
-                      className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--glass-bg-hover)]"
+                      className="group flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-[var(--glass-bg-hover)] md:gap-3 md:px-4 md:py-3"
                       style={{ borderColor: 'var(--hairline)' }}
                     >
                       <button
                         type="button"
                         onClick={() => handlePickRoute(route.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.22,1.2,0.36,1)] group-hover:translate-x-1"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left transition-transform duration-200 ease-[cubic-bezier(0.22,1.2,0.36,1)] group-hover:translate-x-1 md:gap-3"
                       >
                         <span
-                          className="font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-transform duration-150 group-hover:scale-105"
+                          className="font-mono-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11.5px] font-bold transition-transform duration-150 group-hover:scale-105 md:h-10 md:w-10 md:text-xs"
                           style={{
                             background: 'var(--input-bg)',
                             border: '1px solid var(--glass-border)',

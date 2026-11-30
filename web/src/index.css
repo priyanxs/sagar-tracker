@@ -2,60 +2,60 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
-  --bg-canvas: #07090e;
-  --text-primary: #fafafa;
-  --text-secondary: #b4b7c2;
-  --text-muted: #787d8a;
-  --glass-bg: rgba(14, 19, 30, 0.44);
-  --glass-bg-elevated: rgba(18, 24, 38, 0.56);
-  --glass-sub-bg: rgba(255, 255, 255, 0.055);
-  --glass-bg-hover: rgba(255, 255, 255, 0.11);
-  --glass-border: rgba(255, 255, 255, 0.18);
-  --glass-border-strong: rgba(255, 255, 255, 0.30);
-  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  --glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.54), 0 8px 20px rgba(0, 0, 0, 0.34);
-  --accent-glow: rgba(6, 193, 103, 0.30);
-  --hairline: rgba(255, 255, 255, 0.11);
+  --bg-canvas: #090b10;
+  --text-primary: #f5f7fa;
+  --text-secondary: #a1a8b8;
+  --text-muted: #6c7486;
+  --glass-bg: rgba(15, 19, 28, 0.72);
+  --glass-bg-elevated: rgba(18, 23, 34, 0.80);
+  --glass-sub-bg: rgba(255, 255, 255, 0.045);
+  --glass-bg-hover: rgba(255, 255, 255, 0.085);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-strong: rgba(255, 255, 255, 0.22);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.28);
+  --accent-glow: rgba(16, 185, 129, 0.18);
+  --hairline: rgba(255, 255, 255, 0.09);
   --cta-bg: #ffffff;
-  --cta-fg: #05070a;
-  --cta-hover: #e4e4e7;
-  --accent-live: #06c167;
-  --accent-live-soft: rgba(6, 193, 103, 0.16);
-  --accent-live-border: rgba(6, 193, 103, 0.38);
+  --cta-fg: #090b10;
+  --cta-hover: #e5e7eb;
+  --accent-live: #10b981;
+  --accent-live-soft: rgba(16, 185, 129, 0.14);
+  --accent-live-border: rgba(16, 185, 129, 0.34);
   --accent-campus: #3b82f6;
   --accent-warn: #f59e0b;
   --accent-danger: #ef4444;
-  --input-bg: rgba(255, 255, 255, 0.075);
-  --focus-ring: rgba(255, 255, 255, 0.45);
+  --input-bg: rgba(255, 255, 255, 0.055);
+  --focus-ring: rgba(255, 255, 255, 0.36);
   color-scheme: dark;
 }
 
 html.light {
-  --bg-canvas: #e5ebf3;
-  --text-primary: #090b10;
-  --text-secondary: #303542;
-  --text-muted: #596070;
-  --glass-bg: rgba(255, 255, 255, 0.56);
-  --glass-bg-elevated: rgba(255, 255, 255, 0.68);
-  --glass-sub-bg: rgba(255, 255, 255, 0.62);
-  --glass-bg-hover: rgba(16, 20, 32, 0.065);
-  --glass-border: rgba(255, 255, 255, 0.80);
-  --glass-border-strong: rgba(16, 20, 32, 0.22);
-  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(16, 20, 32, 0.06);
-  --glass-shadow: 0 22px 50px rgba(15, 23, 42, 0.14), 0 6px 16px rgba(15, 23, 42, 0.08);
-  --accent-glow: rgba(5, 150, 105, 0.24);
-  --hairline: rgba(16, 20, 32, 0.095);
-  --cta-bg: #090b10;
+  --bg-canvas: #eef1f5;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.80);
+  --glass-sub-bg: rgba(248, 250, 252, 0.72);
+  --glass-bg-hover: rgba(15, 23, 42, 0.055);
+  --glass-border: rgba(15, 23, 42, 0.09);
+  --glass-border-strong: rgba(15, 23, 42, 0.18);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --glass-shadow: 0 14px 36px rgba(15, 23, 42, 0.09), 0 4px 10px rgba(15, 23, 42, 0.05);
+  --accent-glow: rgba(5, 150, 105, 0.14);
+  --hairline: rgba(15, 23, 42, 0.08);
+  --cta-bg: #0f172a;
   --cta-fg: #ffffff;
-  --cta-hover: #222631;
+  --cta-hover: #1e293b;
   --accent-live: #059669;
-  --accent-live-soft: rgba(5, 150, 105, 0.14);
-  --accent-live-border: rgba(5, 150, 105, 0.34);
+  --accent-live-soft: rgba(5, 150, 105, 0.11);
+  --accent-live-border: rgba(5, 150, 105, 0.30);
   --accent-campus: #2563eb;
   --accent-warn: #d97706;
   --accent-danger: #dc2626;
-  --input-bg: rgba(255, 255, 255, 0.66);
-  --focus-ring: rgba(15, 23, 42, 0.32);
+  --input-bg: rgba(255, 255, 255, 0.74);
+  --focus-ring: rgba(15, 23, 42, 0.25);
   color-scheme: light;
 }
 
@@ -77,10 +77,11 @@ html.light {
     overscroll-behavior: none;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    letter-spacing: -0.008em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 260ms ease, color 220ms ease;
+    transition: background-color 220ms ease, color 180ms ease;
   }
 }
 
@@ -90,11 +91,12 @@ html.light {
 }
 
 .font-display {
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  font-family: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .font-mono-num {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -105,53 +107,28 @@ html.light {
 /* Theme-aware SISTec crest logo: native black ink in Light mode, crisp white in Dark mode */
 .st-sistec-logo {
   filter: contrast(1.06);
-  transition: filter 220ms ease;
+  transition: filter 200ms ease;
 }
 
 html:not(.light) .st-sistec-logo {
   filter: invert(1) contrast(1.1);
 }
 
-/* Deep frosted liquid glass: rich single-pass backdrop blur melts underlying map & aurora cleanly */
+/* Clean architectural frosted glass panels */
 @layer components {
   .liquid-glass {
     position: relative;
     color: var(--text-primary);
     background-color: var(--glass-bg);
-    backdrop-filter: blur(26px) saturate(185%);
+    backdrop-filter: blur(22px) saturate(165%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-specular), var(--glass-shadow);
-    transition: background-color 260ms ease, border-color 240ms ease, box-shadow 280ms ease, color 200ms ease, backdrop-filter 280ms ease;
-  }
-
-  .liquid-glass::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background-image: linear-gradient(
-      150deg,
-      rgba(255, 255, 255, 0.11) 0%,
-      rgba(255, 255, 255, 0.02) 48%,
-      rgba(255, 255, 255, 0.06) 100%
-    );
-    transition: background-color 260ms ease;
+    transition: background-color 220ms ease, border-color 200ms ease, box-shadow 240ms ease, color 180ms ease;
   }
 
   html.light .liquid-glass {
     background-color: var(--glass-bg);
-    backdrop-filter: blur(30px) saturate(190%) brightness(1.03);
-  }
-
-  html.light .liquid-glass::before {
-    background-image: linear-gradient(
-      150deg,
-      rgba(255, 255, 255, 0.56) 0%,
-      rgba(255, 255, 255, 0.22) 54%,
-      rgba(255, 255, 255, 0.36) 100%
-    );
+    backdrop-filter: blur(24px) saturate(175%) brightness(1.02);
   }
 
   .liquid-glass.liquid-glass-elevated,
@@ -162,85 +139,70 @@ html:not(.light) .st-sistec-logo {
   /* Frosted nested component box inside cards/modals */
   .glass-subcard {
     background: var(--glass-sub-bg);
-    backdrop-filter: blur(18px) saturate(175%);
+    backdrop-filter: blur(14px) saturate(150%);
     border: 1px solid var(--glass-border);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    transition: background-color 200ms ease, border-color 200ms ease, box-shadow 220ms ease;
+    transition: background-color 180ms ease, border-color 180ms ease;
   }
 
   html.light .glass-subcard {
     background: var(--glass-sub-bg);
-    backdrop-filter: blur(22px) saturate(185%);
-    border-color: rgba(16, 20, 32, 0.10);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 4px 14px rgba(15, 23, 42, 0.05);
+    backdrop-filter: blur(16px) saturate(165%);
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 3px rgba(15, 23, 42, 0.04);
   }
 
   .liquid-pill {
     position: relative;
     color: var(--text-primary);
-    background: rgba(16, 20, 30, 0.38);
-    backdrop-filter: blur(20px) saturate(180%);
+    background: rgba(18, 23, 34, 0.65);
+    backdrop-filter: blur(16px) saturate(165%);
     border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-specular), 0 8px 22px rgba(0, 0, 0, 0.24);
-    transition: transform 240ms cubic-bezier(0.22, 1.25, 0.36, 1), background-color 180ms ease, border-color 180ms ease, box-shadow 220ms ease;
-  }
-
-  .liquid-pill::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background: var(--glass-bg-elevated);
+    box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.22);
+    transition: transform 200ms cubic-bezier(0.22, 1.2, 0.36, 1), background-color 160ms ease, border-color 160ms ease;
   }
 
   html.light .liquid-pill {
-    background: rgba(255, 255, 255, 0.62);
-    backdrop-filter: blur(24px) saturate(190%);
-    box-shadow: var(--glass-specular), 0 8px 20px rgba(16, 18, 28, 0.10);
-  }
-
-  html.light .liquid-pill::before {
-    background: rgba(255, 255, 255, 0.38);
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(18px) saturate(170%);
+    box-shadow: var(--glass-specular), 0 3px 10px rgba(15, 23, 42, 0.07);
   }
 }
 
-/* Subtle architectural grid behind Admin Dashboard so frosted glass cards visibly refract depth */
-.st-admin-grid {
+/* Clean architectural studio backdrop for Admin Control Desk (zero neon blobs or wireframe grids) */
+.st-admin-bg {
+  background-color: #090c11;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 46px 46px;
+    radial-gradient(120% 80% at 50% -10%, rgba(148, 163, 184, 0.11) 0%, transparent 58%),
+    linear-gradient(180deg, #0b0f16 0%, #090c11 52%, #07090d 100%);
 }
 
-html.light .st-admin-grid {
+html.light .st-admin-bg {
+  background-color: #edf1f6;
   background-image:
-    linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
-  background-size: 46px 46px;
+    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.92) 0%, transparent 62%),
+    linear-gradient(180deg, #f3f6fa 0%, #eaeff5 56%, #e3e9f1 100%);
 }
 
 /* Progressive top edge frost strip behind floating HUD controls */
 .st-top-frost {
   background: linear-gradient(
     to bottom,
-    rgba(8, 9, 12, 0.36) 0%,
-    rgba(8, 9, 12, 0.10) 55%,
+    rgba(9, 11, 16, 0.34) 0%,
+    rgba(9, 11, 16, 0.08) 55%,
     transparent 100%
   );
-  backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(150%);
   mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.65) 55%, transparent 100%);
 }
 
 html.light .st-top-frost {
   background: linear-gradient(
     to bottom,
-    rgba(243, 244, 246, 0.28) 0%,
-    rgba(243, 244, 246, 0.08) 58%,
+    rgba(238, 241, 245, 0.32) 0%,
+    rgba(238, 241, 245, 0.08) 58%,
     transparent 100%
   );
-  backdrop-filter: blur(16px) saturate(185%);
+  backdrop-filter: blur(14px) saturate(170%);
 }
 
 .liquid-pill:hover {
@@ -346,7 +308,7 @@ input:focus-visible {
   z-index: 0;
   isolation: isolate;
   background: var(--bg-canvas) !important;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: "Geist", -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 .leaflet-control-attribution {
   display: none !important;
@@ -425,7 +387,7 @@ input:focus-visible {
   gap: 5px;
   padding: 4px 9px;
   border-radius: 999px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: "Geist Mono", ui-monospace, monospace;
   font-size: 10.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -562,122 +524,73 @@ input:focus-visible {
 
 /* ---- Sign-in backdrop --------------------------------------------------- */
 
-/* Deep frosted bokeh backdrop behind login card so background labels dissolve into rich glowing color */
+/* Gently softened Bhopal map backdrop so real roads show subtly beneath frosted glass */
 .st-login-map {
-  filter: blur(40px) saturate(185%) brightness(1.15);
-  opacity: 0.96;
-  will-change: transform;
+  filter: blur(2px) saturate(75%);
+  opacity: 0.72;
+  transition: opacity 420ms ease, filter 420ms ease;
 }
 
 html.light .st-login-map {
-  filter: blur(40px) saturate(140%) brightness(1.02);
-  opacity: 0.84;
-}
-
-html.light .st-login-map.map-mode-light .leaflet-tile-pane {
-  filter: none;
+  filter: blur(2px) saturate(55%);
+  opacity: 0.78;
 }
 
 .st-login-veil {
   background: radial-gradient(
-    ellipse at 50% 44%,
-    rgba(8, 9, 12, 0.16) 0%,
-    rgba(8, 9, 12, 0.52) 60%,
-    rgba(8, 9, 12, 0.88) 100%
+    ellipse at 50% 45%,
+    rgba(9, 11, 16, 0.34) 0%,
+    rgba(9, 11, 16, 0.62) 65%,
+    rgba(9, 11, 16, 0.86) 100%
   );
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.light .st-login-veil {
   background: radial-gradient(
-    ellipse at 50% 44%,
-    rgba(238, 241, 245, 0.20) 0%,
-    rgba(238, 241, 245, 0.54) 58%,
-    rgba(238, 241, 245, 0.88) 100%
+    ellipse at 50% 45%,
+    rgba(238, 241, 245, 0.28) 0%,
+    rgba(238, 241, 245, 0.56) 62%,
+    rgba(238, 241, 245, 0.84) 100%
   );
 }
 
-/* Soft glowing transit beacons on the backdrop map */
+/* Crisp minimal transit beacons on the login backdrop map */
 .st-backdrop-bus {
-  width: 18px;
-  height: 18px;
+  width: 9px;
+  height: 9px;
   border-radius: 999px;
   background: var(--accent-live);
-  box-shadow: 0 0 28px 10px var(--accent-live-border);
-  opacity: 0.9;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+  opacity: 0.85;
   transform: translate(-50%, -50%);
-  animation: pulseDot 2.8s ease-in-out infinite;
 }
 
 html.light .st-backdrop-bus {
-  width: 18px;
-  height: 18px;
-  box-shadow: 0 0 26px 8px rgba(5, 150, 105, 0.24);
-  opacity: 0.72;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(5, 150, 105, 0.32);
+  opacity: 0.85;
 }
 
 .st-backdrop-campus {
-  width: 24px;
-  height: 24px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
   background: var(--accent-campus);
-  box-shadow: 0 0 38px 14px rgba(59, 130, 246, 0.55);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 12px rgba(37, 99, 235, 0.48);
   transform: translate(-50%, -50%);
-}
-
-html.light .st-backdrop-campus {
-  width: 24px;
-  height: 24px;
-  box-shadow: 0 0 36px 12px rgba(37, 99, 235, 0.34);
-  opacity: 0.8;
-}
-
-/* One soft bloom of brand colour, nothing else tinted */
-.st-bloom {
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
-  filter: blur(44px);
-  will-change: transform;
-}
-
-/* Cursor-reactive specular glint across the liquid glass login card */
-.st-glass-glint {
-  background: radial-gradient(
-    420px circle at var(--glint-x, 50%) var(--glint-y, 20%),
-    rgba(255, 255, 255, 0.085) 0%,
-    rgba(6, 193, 103, 0.035) 35%,
-    transparent 70%
-  );
-  transition: opacity 250ms ease;
-}
-
-html.light .st-glass-glint {
-  background: radial-gradient(
-    420px circle at var(--glint-x, 50%) var(--glint-y, 20%),
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(5, 150, 105, 0.045) 38%,
-    transparent 72%
-  );
-}
-
-.st-brand-badge {
-  background: linear-gradient(135deg, rgba(6, 193, 103, 0.22) 0%, rgba(59, 130, 246, 0.12) 100%);
-  border: 1px solid var(--accent-live-border);
-  color: var(--accent-live);
-  box-shadow: 0 8px 22px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-
-html.light .st-brand-badge {
-  background: linear-gradient(135deg, rgba(5, 150, 105, 0.14) 0%, rgba(37, 99, 235, 0.08) 100%);
-  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 /* ---- Sign-in motion ---------------------------------------------------- */
 
-/* Content glides in smoothly using GPU-composited opacity + transform only */
 @keyframes stRise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -687,27 +600,22 @@ html.light .st-brand-badge {
 
 .st-rise {
   opacity: 0;
-  animation: stRise 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: stRise 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* The card wrapper glides in with an organic settle; backwards fill releases the stacking context once settled */
 @keyframes stCardIn {
-  0% {
+  from {
     opacity: 0;
-    transform: translateY(20px) scale(0.95);
+    transform: translateY(14px) scale(0.98);
   }
-  65% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.01);
-  }
-  100% {
+  to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
 
 .st-card-in {
-  animation: stCardIn 540ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: stCardIn 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* Springy checkmark pop */
@@ -718,69 +626,7 @@ html.light .st-brand-badge {
 }
 
 .st-check-pop {
-  animation: stCheckPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-/* A bus tracing the route line across the card */
-@keyframes stTrace {
-  from {
-    stroke-dashoffset: var(--trace-length);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.st-route-trace {
-  stroke-dasharray: var(--trace-length);
-  stroke-dashoffset: var(--trace-length);
-  animation: stTrace 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
-
-@keyframes stRunner {
-  from {
-    offset-distance: 0%;
-  }
-  to {
-    offset-distance: 100%;
-  }
-}
-
-.st-route-runner {
-  animation: stRunner 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
-
-/* Stop beads lighting up as the trace passes */
-@keyframes stBead {
-  0%, 100% {
-    opacity: 0.25;
-    r: 2.8;
-  }
-  50% {
-    opacity: 1;
-    r: 4.3;
-  }
-}
-
-.st-route-bead {
-  animation: stBead 3.6s ease-in-out infinite;
-}
-
-/* Slow drift on the map backdrop so the page is never dead still */
-@keyframes stDrift {
-  0% {
-    transform: scale(1.08) translate3d(0, 0, 0);
-  }
-  50% {
-    transform: scale(1.12) translate3d(-1.4%, -1%, 0);
-  }
-  100% {
-    transform: scale(1.08) translate3d(0, 0, 0);
-  }
-}
-
-.st-drift {
-  animation: stDrift 44s ease-in-out infinite;
+  animation: stCheckPop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 /* Button pressed → label swaps to a moving progress bar */
@@ -815,22 +661,14 @@ html.light .st-progress::after {
 }
 
 .st-shake {
-  animation: stShake 320ms ease-in-out;
+  animation: stShake 300ms ease-in-out;
 }
 
 /* ---- Login → Map Zoom Transition --------------------------------------- */
 
-.st-login-map {
-  transition: opacity 480ms ease;
-}
-
 .st-login-map.is-clearing {
-  filter: blur(0px) saturate(106%);
+  filter: blur(0px) saturate(100%);
   opacity: 1;
-}
-
-.st-login-veil {
-  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .st-login-veil.is-clearing {
@@ -844,12 +682,12 @@ html.light .st-progress::after {
   }
   to {
     opacity: 0;
-    transform: translateY(-14px) scale(1.08);
+    transform: translateY(-10px) scale(1.04);
   }
 }
 
 .st-card-zoom-out {
-  animation: stCardZoomOut 380ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
+  animation: stCardZoomOut 320ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
   pointer-events: none;
 }
 
@@ -1065,13 +903,13 @@ html.light .st-progress::after {
 /* Frosted tooltip for map bus chips */
 .st-tooltip {
   background: var(--glass-bg-elevated) !important;
-  backdrop-filter: blur(14px) saturate(180%) !important;
+  backdrop-filter: blur(14px) saturate(165%) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--glass-border) !important;
   border-radius: 10px !important;
   box-shadow: var(--glass-shadow) !important;
   padding: 5px 9px !important;
-  font-family: "Inter", sans-serif !important;
+  font-family: "Geist", sans-serif !important;
   font-size: 11px !important;
   line-height: 1.35 !important;
 }
@@ -1107,18 +945,12 @@ html.light .st-progress::after {
 @media (max-width: 767px), (pointer: coarse) {
   .liquid-glass,
   html.light .liquid-glass {
-    backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(160%);
     background-color: var(--glass-bg-elevated);
-  }
-  .liquid-glass::before,
-  html.light .liquid-glass::before,
-  .liquid-pill::before,
-  html.light .liquid-pill::before {
-    backdrop-filter: none;
   }
   .liquid-pill,
   html.light .liquid-pill {
-    backdrop-filter: blur(16px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(155%);
   }
   .glass-subcard,
   .glass-input {
@@ -1130,13 +962,7 @@ html.light .st-progress::after {
   }
   .st-login-map,
   html.light .st-login-map {
-    filter: blur(16px) saturate(135%);
-  }
-  .st-drift {
-    animation: none;
-  }
-  .st-bloom {
-    filter: blur(28px);
+    filter: blur(1.5px) saturate(65%);
   }
   .st-bus-dot.is-moving,
   .st-bus-chip.is-selected {
@@ -1166,11 +992,6 @@ html.light .st-progress::after {
   .st-map-enter,
   .st-toast-in,
   .st-check-pop,
-  .st-route-trace,
-  .st-route-runner,
-  .st-route-bead,
-  .st-drift,
-  .st-backdrop-bus,
   .st-progress::after,
   .st-shake,
   .animate-live-dot {

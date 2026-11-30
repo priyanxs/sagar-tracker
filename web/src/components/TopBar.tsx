@@ -145,7 +145,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => onSelectRegion('BHOPAL')}
-          className="liquid-glass st-press flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2 sm:h-11 sm:gap-2.5 sm:px-3"
+          className="liquid-glass st-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-auto sm:gap-2 sm:px-3"
           title="Center Bhopal fleet"
         >
           <img
@@ -157,7 +157,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             Sagar Tracker
           </span>
           <span
-            className="hidden items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular min-[410px]:flex sm:gap-1.5 sm:px-2 sm:text-[11px]"
+            className="hidden items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular md:flex"
             style={{
               background: 'var(--accent-live-soft)',
               color: 'var(--accent-live)',

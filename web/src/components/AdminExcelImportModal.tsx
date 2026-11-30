@@ -107,7 +107,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Import routes from Excel"
-        className="liquid-glass liquid-glass-elevated st-pop-in flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] sm:rounded-[28px]"
+        className="liquid-glass liquid-glass-elevated st-pop-in flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl"
       >
         {/* Header */}
         <div
@@ -404,7 +404,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="st-press rounded-full px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+            className="st-press rounded-xl px-4 py-2 text-xs font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
             style={{
               color: 'var(--text-secondary)',
               border: '1px solid var(--glass-border)',
@@ -419,7 +419,7 @@ export const AdminExcelImportModal: React.FC<AdminExcelImportModalProps> = ({
               if (!parsed || parsed.routes.length === 0) return;
               onImport(parsed.routes, mode);
             }}
-            className="uber-cta st-press flex items-center gap-1.5 rounded-full px-5 py-2 text-xs disabled:cursor-not-allowed"
+            className="uber-cta st-press flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs disabled:cursor-not-allowed"
           >
             <Upload size={13} />
             <span>

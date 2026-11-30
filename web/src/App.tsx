@@ -903,7 +903,7 @@ export const App: React.FC = () => {
             onClick={() => setShowAllBuses((prev) => !prev)}
             title={showAllBuses ? 'Showing all 43 buses' : 'Showing selected bus only'}
             aria-label="Toggle all buses on map"
-            className="st-press flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] sm:h-9 sm:w-9"
+            className="st-press hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] sm:flex sm:h-9 sm:w-9"
             style={{ color: showAllBuses ? 'var(--accent-live)' : 'var(--text-secondary)' }}
           >
             <Bus size={15} />
@@ -924,7 +924,7 @@ export const App: React.FC = () => {
             onClick={() => void refreshTelemetry(true)}
             title="Refresh live fleet GPS"
             aria-label="Refresh live fleet GPS"
-            className="st-press flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] sm:h-9 sm:w-9"
+            className="st-press hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] sm:flex sm:h-9 sm:w-9"
           >
             <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
           </button>
