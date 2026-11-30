@@ -87,7 +87,16 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const pointer = usePointerSpring();
 
   // Imperative spring-tether state for pulling & jiggling the glass card
-  const pullRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
+  const pullRef = useRef({
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    rz: 0,
+    vrz: 0,
+    squash: 0,
+    vsquash: 0,
+  });
   const dragOriginRef = useRef({ px: 0, py: 0, active: false });
   const springFrameRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
@@ -103,20 +112,20 @@ export const LoginView: React.FC<LoginViewProps> = ({
     }
 
     const p = pointerRef.current;
-    const { x, y, vx, vy } = pullRef.current;
+    const { x, y, vx, vy, rz, squash } = pullRef.current;
 
-    const rotX = -p.y * 3.0 + clamp(y * 0.06, -4, 4);
-    const rotY = p.x * 3.6 + clamp(-x * 0.06, -4, 4);
-    const shiftX = p.x * -6 + x;
-    const shiftY = p.y * -6 + y;
+    const rotX = -p.y * 3.8 + clamp(y * 0.08, -6, 6);
+    const rotY = p.x * 4.4 + clamp(-x * 0.08, -6, 6);
+    const shiftX = p.x * -7 + x;
+    const shiftY = p.y * -7 + y;
 
-    // Subtle squash & stretch driven by spring velocity & pull offset
-    const deformX = clamp((Math.abs(vx) - Math.abs(vy)) * 0.0028, -0.035, 0.035);
-    const deformY = clamp((Math.abs(vy) - Math.abs(vx)) * 0.0028, -0.035, 0.035);
-    const lift = pulling ? 1.012 : 1;
+    // Subtle squash & stretch driven by spring velocity, pull offset & jelly kick
+    const deformX = clamp((Math.abs(vx) - Math.abs(vy)) * 0.0036 + squash, -0.055, 0.055);
+    const deformY = clamp((Math.abs(vy) - Math.abs(vx)) * 0.0036 - squash, -0.055, 0.055);
+    const lift = pulling ? 1.015 : 1;
     const sx = (1 + deformX) * lift;
     const sy = (1 + deformY) * lift;
-    const tiltZ = clamp(vx * 0.06 + x * 0.015, -2.2, 2.2);
+    const tiltZ = clamp(vx * 0.08 + x * 0.02 + rz, -4.5, 4.5);
 
     node.style.transform = `perspective(1100px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
   }, []);
@@ -138,29 +147,38 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const runTetherSpring = useCallback(() => {
     stopCardSpring();
     if (prefersReducedMotion()) {
-      pullRef.current = { x: 0, y: 0, vx: 0, vy: 0 };
+      pullRef.current = { x: 0, y: 0, vx: 0, vy: 0, rz: 0, vrz: 0, squash: 0, vsquash: 0 };
       paintCardTransform(false);
       return;
     }
 
     const step = () => {
       const s = pullRef.current;
-      // Underdamped spring back to center (0, 0) so it overshoots and jiggles home
-      s.vx = (s.vx - s.x * 0.16) * 0.78;
-      s.vy = (s.vy - s.y * 0.16) * 0.78;
+      // Underdamped spring back to center (0, 0) so the form overshoots and jiggles home
+      s.vx = (s.vx - s.x * 0.19) * 0.78;
+      s.vy = (s.vy - s.y * 0.19) * 0.78;
+      s.vrz = (s.vrz - s.rz * 0.24) * 0.77;
+      s.vsquash = (s.vsquash - s.squash * 0.28) * 0.75;
+
       s.x += s.vx;
       s.y += s.vy;
+      s.rz += s.vrz;
+      s.squash += s.vsquash;
 
       paintCardTransform(false);
 
       const atRest =
-        Math.abs(s.x) < 0.25 &&
-        Math.abs(s.y) < 0.25 &&
-        Math.abs(s.vx) < 0.08 &&
-        Math.abs(s.vy) < 0.08;
+        Math.abs(s.x) < 0.2 &&
+        Math.abs(s.y) < 0.2 &&
+        Math.abs(s.vx) < 0.06 &&
+        Math.abs(s.vy) < 0.06 &&
+        Math.abs(s.rz) < 0.04 &&
+        Math.abs(s.vrz) < 0.02 &&
+        Math.abs(s.squash) < 0.001 &&
+        Math.abs(s.vsquash) < 0.001;
 
       if (atRest) {
-        pullRef.current = { x: 0, y: 0, vx: 0, vy: 0 };
+        pullRef.current = { x: 0, y: 0, vx: 0, vy: 0, rz: 0, vrz: 0, squash: 0, vsquash: 0 };
         springFrameRef.current = null;
         paintCardTransform(false);
         return;
@@ -171,14 +189,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
     springFrameRef.current = requestAnimationFrame(step);
   }, [paintCardTransform, stopCardSpring]);
 
+  const impulseJiggle = useCallback(
+    (vx: number, vy: number, vrz: number, vsquash = 0.014) => {
+      if (prefersReducedMotion() || dragOriginRef.current.active) return;
+      pullRef.current.vx += vx;
+      pullRef.current.vy += vy;
+      pullRef.current.vrz += vrz;
+      pullRef.current.vsquash += vsquash;
+      runTetherSpring();
+    },
+    [runTetherSpring]
+  );
+
   const onCardPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
-      if (
-        e.pointerType !== 'mouse' ||
-        e.button !== 0 ||
-        isInteractiveTarget(e.target) ||
-        prefersReducedMotion()
-      ) {
+      if (e.button !== 0 || isInteractiveTarget(e.target) || prefersReducedMotion()) {
         return;
       }
       stopCardSpring();
@@ -199,12 +224,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
       const rawX = e.clientX - dragOriginRef.current.px;
       const rawY = e.clientY - dragOriginRef.current.py;
       // Elastic resistance as you pull further from center
-      const nextX = clamp(rawX * 0.52, -90, 90);
-      const nextY = clamp(rawY * 0.52, -65, 65);
+      const nextX = clamp(rawX * 0.56, -96, 96);
+      const nextY = clamp(rawY * 0.56, -72, 72);
       pullRef.current.vx = nextX - pullRef.current.x;
       pullRef.current.vy = nextY - pullRef.current.y;
       pullRef.current.x = nextX;
       pullRef.current.y = nextY;
+      pullRef.current.rz = clamp(nextX * 0.028, -2.5, 2.5);
       paintCardTransform(true);
     },
     [paintCardTransform]
@@ -218,6 +244,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
       setIsPulling(false);
+      pullRef.current.vsquash += 0.018;
       runTetherSpring();
     },
     [runTetherSpring]
@@ -237,13 +264,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
   }, [isPulling, endCardPull]);
 
   useEffect(() => {
+    const settleTimer = window.setTimeout(() => {
+      impulseJiggle(2.2, -3.5, 1.1, 0.018);
+    }, 640);
     return () => {
+      window.clearTimeout(settleTimer);
       stopCardSpring();
       if (enterTimerRef.current !== null) {
         window.clearTimeout(enterTimerRef.current);
       }
     };
-  }, [stopCardSpring]);
+  }, [stopCardSpring, impulseJiggle]);
 
   // Living Bhopal map behind the glass card with soft glowing fleet beacons
   useEffect(() => {
@@ -351,7 +382,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
       setPwError(null);
     }
 
-    if (!valid) return;
+    if (!valid) {
+      impulseJiggle(-9.5, 1.5, -2.4, 0.028);
+      return;
+    }
 
     setSubmitting(true);
     const result = await authenticateUser(cleanId, password, rememberMe);
@@ -359,6 +393,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
     if (!result.ok) {
       setPwError(result.error);
+      impulseJiggle(9.5, 1.5, 2.4, 0.028);
       return;
     }
 
@@ -366,6 +401,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   const handleGuest = () => {
+    impulseJiggle(0, 4.5, 0.7, 0.02);
     triggerEnter({
       identifier: 'guest',
       displayName: 'Guest',
@@ -440,6 +476,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       >
         <main
           ref={cardRef}
+          onPointerEnter={() => impulseJiggle(pointer.x * 3.5, pointer.y * 3.5, pointer.x * 1.1, 0.015)}
           onPointerDown={onCardPointerDown}
           onPointerMove={onCardPointerMove}
           onPointerUp={endCardPull}
@@ -586,7 +623,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     autoComplete="username"
                     placeholder="0187CS231001"
                     value={identifier}
-                    onFocus={() => setFocusedField('id')}
+                    onFocus={() => {
+                      setFocusedField('id');
+                      impulseJiggle(-2.2, 2.2, -0.7, 0.01);
+                    }}
                     onBlur={() => setFocusedField((f) => (f === 'id' ? null : f))}
                     onChange={(e) => {
                       setIdentifier(e.target.value);
@@ -632,7 +672,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     autoComplete="current-password"
                     placeholder="••••••••"
                     value={password}
-                    onFocus={() => setFocusedField('pw')}
+                    onFocus={() => {
+                      setFocusedField('pw');
+                      impulseJiggle(2.2, 2.2, 0.7, 0.01);
+                    }}
                     onBlur={() => setFocusedField((f) => (f === 'pw' ? null : f))}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -644,7 +687,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
+                    onClick={() => {
+                      setShowPassword((prev) => !prev);
+                      impulseJiggle(2.5, -1.5, 0.6, 0.008);
+                    }}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg transition-colors hover:bg-[var(--glass-bg-hover)]"
                     style={{ color: 'var(--text-secondary)' }}
@@ -671,7 +717,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <input
                     type="checkbox"
                     checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
+                    onChange={(e) => {
+                      setRememberMe(e.target.checked);
+                      impulseJiggle(-2.4, 2, -0.5, 0.008);
+                    }}
                     className="peer sr-only"
                   />
                   <span
@@ -697,7 +746,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setShowRecovery((prev) => !prev)}
+                  onClick={() => {
+                    setShowRecovery((prev) => !prev);
+                    impulseJiggle(2.4, 2.5, 0.7, 0.01);
+                  }}
                   className="font-medium underline-offset-4 transition-opacity hover:opacity-80 hover:underline"
                   style={{ color: 'var(--text-primary)' }}
                 >

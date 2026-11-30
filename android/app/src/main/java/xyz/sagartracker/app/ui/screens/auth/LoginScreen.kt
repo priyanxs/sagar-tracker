@@ -2,11 +2,15 @@ package xyz.sagartracker.app.ui.screens.auth
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +69,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -108,6 +115,48 @@ fun LoginScreen(
     var emailError by rememberSaveable { mutableStateOf<String?>(null) }
     var passwordError by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val cardOffsetX = remember { Animatable(0f) }
+    val cardOffsetY = remember { Animatable(24f) }
+    val cardRotationZ = remember { Animatable(-2.2f) }
+    val cardSquash = remember { Animatable(-0.04f) }
+
+    fun triggerCardJiggle(kickX: Float = 16f, kickY: Float = -6f, kickRot: Float = 2.4f, kickSquash: Float = 0.035f) {
+        scope.launch {
+            launch {
+                cardOffsetX.snapTo(kickX)
+                cardOffsetX.animateTo(
+                    0f,
+                    spring(dampingRatio = 0.34f, stiffness = Spring.StiffnessMediumLow)
+                )
+            }
+            launch {
+                cardOffsetY.snapTo(kickY)
+                cardOffsetY.animateTo(
+                    0f,
+                    spring(dampingRatio = 0.38f, stiffness = Spring.StiffnessMediumLow)
+                )
+            }
+            launch {
+                cardRotationZ.snapTo(kickRot)
+                cardRotationZ.animateTo(
+                    0f,
+                    spring(dampingRatio = 0.32f, stiffness = Spring.StiffnessMedium)
+                )
+            }
+            launch {
+                cardSquash.snapTo(kickSquash)
+                cardSquash.animateTo(
+                    0f,
+                    spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium)
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        triggerCardJiggle(kickX = 0f, kickY = 22f, kickRot = -1.8f, kickSquash = -0.03f)
+    }
+
     fun executeSignIn() {
         focusManager.clearFocus()
         val trimmedId = emailOrEnrollment.trim()
@@ -119,21 +168,25 @@ fun LoginScreen(
         emailError = if (idOk) null else "Enter your SISTec email or enrollment number."
         passwordError = if (pwOk) null else "Password must be at least 6 characters."
 
-        if (idOk && pwOk) {
-            isAuthenticating = true
-            scope.launch {
-                val result = SagarApiClient.login(
-                    user = trimmedId,
-                    password = trimmedPw,
-                    remember = rememberMe
-                )
-                isAuthenticating = false
-                when (result) {
-                    is AuthResult.Success -> onSignInSuccess(result.displayName, rememberMe)
-                    is AuthResult.Error -> {
-                        passwordError = result.message
-                        snackbarHostState.showSnackbar(result.message)
-                    }
+        if (!idOk || !pwOk) {
+            triggerCardJiggle(kickX = -26f, kickY = 4f, kickRot = -2.8f, kickSquash = 0.032f)
+            return
+        }
+
+        isAuthenticating = true
+        scope.launch {
+            val result = SagarApiClient.login(
+                user = trimmedId,
+                password = trimmedPw,
+                remember = rememberMe
+            )
+            isAuthenticating = false
+            when (result) {
+                is AuthResult.Success -> onSignInSuccess(result.displayName, rememberMe)
+                is AuthResult.Error -> {
+                    passwordError = result.message
+                    triggerCardJiggle(kickX = 26f, kickY = 4f, kickRot = 2.8f, kickSquash = 0.032f)
+                    snackbarHostState.showSnackbar(result.message)
                 }
             }
         }
@@ -222,7 +275,44 @@ fun LoginScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 420.dp),
+                        .widthIn(max = 420.dp)
+                        .graphicsLayer {
+                            translationX = cardOffsetX.value
+                            translationY = cardOffsetY.value
+                            rotationZ = cardRotationZ.value
+                            scaleX = 1f + cardSquash.value
+                            scaleY = 1f - cardSquash.value
+                        }
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    scope.launch {
+                                        val nextX = (cardOffsetX.value + dragAmount.x * 0.45f).coerceIn(-68f, 68f)
+                                        val nextY = (cardOffsetY.value + dragAmount.y * 0.45f).coerceIn(-48f, 48f)
+                                        cardOffsetX.snapTo(nextX)
+                                        cardOffsetY.snapTo(nextY)
+                                        cardRotationZ.snapTo((nextX * 0.045f).coerceIn(-3f, 3f))
+                                    }
+                                },
+                                onDragEnd = {
+                                    triggerCardJiggle(
+                                        kickX = cardOffsetX.value,
+                                        kickY = cardOffsetY.value,
+                                        kickRot = cardRotationZ.value,
+                                        kickSquash = 0.028f
+                                    )
+                                },
+                                onDragCancel = {
+                                    triggerCardJiggle(
+                                        kickX = cardOffsetX.value,
+                                        kickY = cardOffsetY.value,
+                                        kickRot = cardRotationZ.value,
+                                        kickSquash = 0.024f
+                                    )
+                                }
+                            )
+                        },
                     shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant),

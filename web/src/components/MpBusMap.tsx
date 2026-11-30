@@ -6,7 +6,6 @@ import {
   CAMPUS,
   MP_BOUNDS,
   MP_FALLBACK_POLYGON,
-  MP_HUBS,
 } from '../data/sagarService';
 import type {
   BusStop,
@@ -122,27 +121,27 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     const fleetLayer = L.layerGroup().addTo(map);
     const userLayer = L.layerGroup().addTo(map);
 
-    // Draw Madhya Pradesh state border
+    // Subtle Madhya Pradesh outer border outline only (no area/district fill highlight)
     try {
       L.geoJSON(mpBoundaryRaw as GeoJSON.GeoJsonObject, {
         style: {
           color: '#06c167',
-          weight: 2,
-          opacity: 0.48,
-          dashArray: '6 5',
-          fillColor: '#06c167',
-          fillOpacity: 0.03,
+          weight: 1.5,
+          opacity: 0.34,
+          dashArray: '6 6',
+          fill: false,
+          fillOpacity: 0,
         },
         interactive: false,
       }).addTo(mpLayer);
     } catch {
       L.polygon(MP_FALLBACK_POLYGON, {
         color: '#06c167',
-        weight: 2,
-        opacity: 0.45,
-        dashArray: '6 5',
-        fillColor: '#06c167',
-        fillOpacity: 0.03,
+        weight: 1.5,
+        opacity: 0.32,
+        dashArray: '6 6',
+        fill: false,
+        fillOpacity: 0,
         interactive: false,
       }).addTo(mpLayer);
     }
@@ -172,40 +171,14 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.7 });
     });
 
-    // MP Major City Hubs (shown cleanly when zoomed out across MP)
-    const syncHubVisibility = () => {
-      const z = map.getZoom();
-      onZoomChangeRef.current?.(z);
+    // Notify zoom changes without highlighting MP districts/cities over the basemap
+    const syncZoomState = () => {
       mpHubLayer.clearLayers();
-      if (z <= 10) {
-        const isLight = document.documentElement.classList.contains('light');
-        MP_HUBS.forEach((hub) => {
-          const marker = L.marker([hub.lat, hub.lng], {
-            zIndexOffset: 250,
-            icon: L.divIcon({
-              className: '',
-              html: `<div class="st-mp-city ${isLight ? 'is-light' : ''}"><span>${hub.name}</span></div>`,
-              iconSize: [0, 0],
-            }),
-          }).addTo(mpHubLayer);
-
-          marker.bindPopup(
-            `<div style="min-width:140px;font-size:12px;line-height:1.45">
-              <div style="font-weight:700;margin-bottom:2px">${hub.name}, MP</div>
-              <div style="opacity:0.75;font-size:11px">${hub.tag}</div>
-            </div>`,
-            { className: 'st-popup', closeButton: false }
-          );
-
-          marker.on('click', () => {
-            map.flyTo([hub.lat, hub.lng], hub.name === 'Bhopal' ? 12 : 10, { duration: 0.7 });
-          });
-        });
-      }
+      onZoomChangeRef.current?.(map.getZoom());
     };
 
-    map.on('zoomend', syncHubVisibility);
-    syncHubVisibility();
+    map.on('zoomend', syncZoomState);
+    syncZoomState();
 
     mapRef.current = map;
     mpLayerRef.current = mpLayer;
@@ -215,7 +188,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     userLayerRef.current = userLayer;
 
     return () => {
-      map.off('zoomend', syncHubVisibility);
+      map.off('zoomend', syncZoomState);
       map.remove();
       mapRef.current = null;
     };
