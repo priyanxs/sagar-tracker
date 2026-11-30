@@ -142,9 +142,9 @@ function getRouteStatusMeta(route: RouteWithTelemetry): {
   if (route.isLive) {
     return {
       label: 'Live',
-      bg: 'rgba(99, 102, 241, 0.13)',
-      fg: '#6366f1',
-      barColor: '#6366f1',
+      bg: 'var(--admin-accent-soft)',
+      fg: 'var(--admin-accent)',
+      barColor: 'var(--admin-accent)',
     };
   }
   return {
