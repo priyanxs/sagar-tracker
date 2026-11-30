@@ -239,10 +239,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
           {/* Heading */}
           <div className="mt-5">
             <h1 className="font-display text-xl font-semibold tracking-tight sm:text-[22px]">
-              Sign in to campus transit
+              Sign in
             </h1>
             <p className="mt-1 text-[13px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
-              Track live bus locations, stops, and arrival schedules.
+              View live bus locations, stop timings, and service alerts.
             </p>
           </div>
 
@@ -256,7 +256,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               >
                 Enrollment number or SISTec email
               </label>
-              <div className={`relative ${idError ? 'st-shake' : ''}`}>
+              <div className={`relative ${idError ? 'st-error-settle' : ''}`}>
                 <User
                   size={15}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-150"
@@ -306,7 +306,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   Forgot password?
                 </button>
               </div>
-              <div className={`relative ${pwError ? 'st-shake' : ''}`}>
+              <div className={`relative ${pwError ? 'st-error-settle' : ''}`}>
                 <Lock
                   size={15}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-150"
@@ -408,13 +408,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 submitting ? 'st-progress' : ''
               }`}
             >
-              <span>{submitting ? 'Signing in' : 'Sign in'}</span>
+              <span>{submitting ? 'Signing in…' : 'Sign in'}</span>
               {!submitting && <ArrowRight size={16} />}
             </button>
           </form>
 
           <p className="mt-5 text-center text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Sagar Group of Institutions · Student &amp; Staff Portal
+            SISTec Gandhi Nagar · Transport Services
           </p>
         </main>
       </div>

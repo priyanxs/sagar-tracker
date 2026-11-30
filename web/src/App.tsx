@@ -795,6 +795,7 @@ export const App: React.FC = () => {
         focusCoordSignal={focusCoordSignal}
         userPosition={userPosition}
         introZoom={justSignedIn}
+        showEndpointPills={Boolean(selectedRoute)}
         onSelectRoute={(id) => handleSelectRoute(id)}
         onSelectStop={handleSelectStop}
       />

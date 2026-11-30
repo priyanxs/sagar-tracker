@@ -243,10 +243,10 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
 
           <div className="mt-5">
             <h1 className="font-display text-xl font-semibold tracking-tight sm:text-[22px]">
-              Admin sign in
+              Fleet &amp; Route Operations
             </h1>
             <p className="mt-1 text-[13px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
-              Manage fleet routes, Excel imports, live GPS, and alerts.
+              Sign in to manage bus routes, Excel schedules, live GPS, and advisories.
             </p>
           </div>
 
@@ -259,7 +259,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
               >
                 Admin ID or SISTec staff email
               </label>
-              <div className={`relative ${idError ? 'st-shake' : ''}`}>
+              <div className={`relative ${idError ? 'st-error-settle' : ''}`}>
                 <UserCog
                   size={15}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-150"
@@ -298,7 +298,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                   className="text-xs font-medium"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  Admin password
+                  Password
                 </label>
                 <button
                   type="button"
@@ -309,7 +309,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                   Reset access?
                 </button>
               </div>
-              <div className={`relative ${pwError ? 'st-shake' : ''}`}>
+              <div className={`relative ${pwError ? 'st-error-settle' : ''}`}>
                 <Lock
                   size={15}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-150"
@@ -410,13 +410,13 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                 submitting ? 'st-progress' : ''
               }`}
             >
-              <span>{submitting ? 'Verifying access' : 'Sign in to Admin Console'}</span>
+              <span>{submitting ? 'Verifying…' : 'Sign in to Admin Console'}</span>
               {!submitting && <ArrowRight size={16} />}
             </button>
           </form>
 
           <p className="mt-5 text-center text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Sagar Group of Institutions · Admin Control Portal
+            SISTec Gandhi Nagar · Transport Control
           </p>
         </main>
       </div>

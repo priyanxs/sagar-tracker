@@ -87,7 +87,13 @@ export interface MpCityHub {
   tag: string;
 }
 
-export type AdminSection = 'OVERVIEW' | 'FLEET' | 'TELEMETRY' | 'DRIVERS' | 'ADVISORIES';
+export type AdminSection =
+  | 'TRACKING'
+  | 'OVERVIEW'
+  | 'FLEET'
+  | 'TELEMETRY'
+  | 'DRIVERS'
+  | 'ADVISORIES';
 
 export interface AdminSession {
   identifier: string;

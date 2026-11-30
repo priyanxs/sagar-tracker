@@ -39,9 +39,9 @@ interface TopBarProps {
 }
 
 const LAYER_OPTIONS: { id: MapLayerMode; label: string; hint: string }[] = [
-  { id: 'LIGHT', label: 'Light', hint: 'Minimal daytime roads' },
-  { id: 'DARK', label: 'Dark', hint: 'Low-glare night roads' },
-  { id: 'SATELLITE', label: 'Satellite', hint: 'Aerial with labels' },
+  { id: 'LIGHT', label: 'Light', hint: 'Clean daytime streets' },
+  { id: 'DARK', label: 'Dark', hint: 'Low-glare dark map' },
+  { id: 'SATELLITE', label: 'Satellite', hint: 'Aerial imagery with labels' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -66,10 +66,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const layerBoxRef = useRef<HTMLDivElement | null>(null);
 
-  // Keyboard "/" focuses search, "Escape" dismisses popovers
+  // Keyboard Cmd/Ctrl+K or "/" focuses search, "Escape" dismisses popovers
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchFocused(true);
+      } else if (
         e.key === '/' &&
         document.activeElement?.tagName !== 'INPUT' &&
         document.activeElement?.tagName !== 'TEXTAREA'
@@ -185,7 +189,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 setQuery(e.target.value);
                 setSearchFocused(true);
               }}
-              placeholder="Search route, stop, city…"
+              placeholder="Search route, stop, or city"
               aria-label="Search routes, stops, drivers, or Madhya Pradesh cities"
               className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--text-muted)] sm:text-[13px]"
               style={{ color: 'var(--text-primary)' }}
@@ -195,7 +199,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-[var(--glass-bg-hover)]"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 <X size={14} />
@@ -209,7 +213,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   border: '1px solid var(--glass-border)',
                 }}
               >
-                /
+                ⌘K
               </kbd>
             )}
           </div>

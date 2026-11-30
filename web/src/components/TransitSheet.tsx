@@ -720,9 +720,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 }}
               >
                 <Star
-                  key={favoriteIds.includes(selectedRoute.id) ? 'starred' : 'unstarred'}
                   size={15}
-                  className={favoriteIds.includes(selectedRoute.id) ? 'st-star-pop' : ''}
                   fill={favoriteIds.includes(selectedRoute.id) ? '#f59e0b' : 'none'}
                 />
               </button>
@@ -764,7 +762,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
             </div>
           </div>
 
-          {/* Unified scrollable Route Summary + Stop Timeline so Stop Timeline is never crushed on phones */}
+          {/* Unified scrollable Route Summary + Stop Timeline */}
           <div className="glass-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {/* Route Summary */}
           <div
@@ -976,7 +974,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   color: 'var(--text-secondary)',
                 }}
               >
-                Live transit bus without fixed intermediate stops. Track its real-time GPS pin directly on the map.
+                Express route without fixed intermediate stops. Follow the live vehicle marker on the map.
               </div>
             ) : (
               <div className="relative pl-5">
@@ -998,7 +996,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                       className="st-rise group relative flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors hover:bg-[var(--glass-bg-hover)]"
                       style={{
                         background: isActiveStop ? 'var(--input-bg)' : 'transparent',
-                        animationDelay: `${Math.min(idx, 12) * 20}ms`,
+                        animationDelay: `${Math.min(idx, 12) * 16}ms`,
                       }}
                     >
                       {/* Timeline node */}
@@ -1216,7 +1214,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
             {/* Animated Segmented Fleet Tabs with sliding thumb */}
             <div
-              className="relative mt-2 grid grid-cols-3 rounded-xl p-0.5 md:p-1"
+              className="relative mt-2 grid grid-cols-3 rounded-xl p-1"
               style={{
                 background: 'var(--input-bg)',
                 border: '1px solid var(--glass-border)',
@@ -1224,14 +1222,14 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0.5 top-0.5 left-0.5 rounded-[10px] shadow-sm md:bottom-1 md:top-1 md:left-1 md:rounded-lg"
+                className="pointer-events-none absolute bottom-1 top-1 left-1 rounded-lg shadow-sm"
                 style={{
-                  width: 'calc((100% - 4px) / 3)',
+                  width: 'calc((100% - 8px) / 3)',
                   background: 'var(--cta-bg)',
                   transform: `translateX(${
                     (['ROUTES', 'LIVE', 'HELPDESK'] as SheetTab[]).indexOf(activeTab) * 100
                   }%)`,
-                  transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'transform 240ms var(--ease-glide)',
                 }}
               />
               {(
@@ -1247,7 +1245,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className="relative z-10 rounded-[10px] py-1.5 text-[11.5px] font-semibold tabular transition-colors duration-200"
+                    className="relative z-10 rounded-lg py-1.5 text-[11.5px] font-semibold tabular transition-colors duration-200"
                     style={{
                       color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
                     }}
@@ -1329,7 +1327,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   className="text-[11px] font-semibold uppercase tracking-wider"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  Live Transport Advisories
+                  Transport Advisories
                 </div>
                 {advisories.map((adv) => (
                   <div
@@ -1460,12 +1458,12 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   </div>
                   <div className="space-y-1">
                     <div className="text-xs font-semibold">
-                      {areaFilter === 'PINNED' ? 'No pinned routes yet' : 'No matching routes'}
+                      {areaFilter === 'PINNED' ? 'No pinned routes' : 'No matching routes'}
                     </div>
                     <p className="max-w-[240px] text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       {areaFilter === 'PINNED'
-                        ? 'Tap the star next to any route to pin your daily bus for one-tap access.'
-                        : 'Try clearing filters to inspect all 43 SISTec campus bus corridors.'}
+                        ? 'Star any bus route to pin it to the top of your list.'
+                        : 'Clear filters to view all active SISTec campus corridors.'}
                     </p>
                   </div>
                   <button
@@ -1553,9 +1551,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                         style={{ color: pinned ? '#f59e0b' : 'var(--text-muted)' }}
                       >
                         <Star
-                          key={pinned ? 'starred' : 'unstarred'}
                           size={15}
-                          className={pinned ? 'st-star-pop' : ''}
                           fill={pinned ? '#f59e0b' : 'none'}
                         />
                       </button>
