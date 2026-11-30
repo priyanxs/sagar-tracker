@@ -102,14 +102,21 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
   const [copiedVehicle, setCopiedVehicle] = useState(false);
   const mobileDragRef = useRef<{
+    pointerId: number;
+    startX: number;
     startY: number;
     startHeight: number;
+    currentHeight: number;
     lastY: number;
     lastT: number;
     velocityY: number;
     active: boolean;
+    moved: boolean;
+    threshold: number;
   } | null>(null);
+  const suppressClickRef = useRef(false);
   const sheetDomRef = useRef<HTMLElement | null>(null);
+  const sheetBodyRef = useRef<HTMLDivElement | null>(null);
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
   );
@@ -251,56 +258,18 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
     };
   };
 
-  const onMobileHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDesktop || e.button !== 0) return;
-    const target = e.target as HTMLElement;
-    if (target.closest('button')) return; // let chevron/cycle buttons click normally
-    const rect = sheetDomRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    mobileDragRef.current = {
-      startY: e.clientY,
-      startHeight: rect.height,
-      lastY: e.clientY,
-      lastT: performance.now(),
-      velocityY: 0,
-      active: true,
-    };
-    setDragHeightPx(rect.height);
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+  const clampMobileSheetHeight = (rawHeight: number) => {
+    const snaps = getMobileSnapHeights();
+    return rawHeight < snaps.peek
+      ? snaps.peek - (snaps.peek - rawHeight) * 0.25
+      : rawHeight > snaps.full
+      ? snaps.full + (rawHeight - snaps.full) * 0.2
+      : rawHeight;
   };
 
-  const onMobileHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = mobileDragRef.current;
-    if (!drag || !drag.active) return;
+  const snapMobileSheet = (currentH: number, velocityY: number, startMode: MobileSheetMode) => {
     const snaps = getMobileSnapHeights();
-    const rawHeight = drag.startHeight + (drag.startY - e.clientY);
-    // Gentle rubber band past edges
-    const clampedHeight =
-      rawHeight < snaps.peek
-        ? snaps.peek - (snaps.peek - rawHeight) * 0.25
-        : rawHeight > snaps.full
-        ? snaps.full + (rawHeight - snaps.full) * 0.2
-        : rawHeight;
-    const now = performance.now();
-    const dt = Math.max(8, now - drag.lastT);
-    drag.velocityY = (e.clientY - drag.lastY) / dt; // px/ms, negative = flick up
-    drag.lastY = e.clientY;
-    drag.lastT = now;
-    setDragHeightPx(clampedHeight);
-  };
-
-  const finishMobileHandleDrag = (e?: React.PointerEvent<HTMLDivElement>) => {
-    const drag = mobileDragRef.current;
-    if (!drag || !drag.active) return;
-    drag.active = false;
-    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    const snaps = getMobileSnapHeights();
-    const currentH = dragHeightPx ?? drag.startHeight;
-    // Project slightly ahead using flick velocity so quick swipes glide decisively
-    const projectedH = currentH - drag.velocityY * 140;
-
+    const projectedH = currentH - velocityY * 150;
     const candidates: { mode: MobileSheetMode; h: number }[] = [
       { mode: 'peek', h: snaps.peek },
       { mode: 'half', h: snaps.half },
@@ -315,9 +284,209 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
         best = c;
       }
     }
+    // Decisive quick flicks advance at least one step in the flick direction
+    if (Math.abs(velocityY) > 0.45 && best.mode === startMode) {
+      if (velocityY < 0) {
+        best = startMode === 'peek' ? candidates[1] : candidates[2];
+      } else {
+        best = startMode === 'full' ? candidates[1] : candidates[0];
+      }
+    }
     setDragHeightPx(null);
     setMobileMode(best.mode);
   };
+
+  const mobileDragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => mobileDragCleanupRef.current?.(), []);
+
+  const startMobileDrag = (e: React.PointerEvent<HTMLElement>, threshold = 5) => {
+    if (isDesktop || e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('[data-sheet-arrow="true"], input, textarea, select')) return;
+    const rect = sheetDomRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    mobileDragCleanupRef.current?.();
+
+    const drag = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startHeight: rect.height,
+      currentHeight: rect.height,
+      lastY: e.clientY,
+      lastT: performance.now(),
+      velocityY: 0,
+      active: true,
+      moved: false,
+      threshold,
+    };
+    mobileDragRef.current = drag;
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onWinMove);
+      window.removeEventListener('pointerup', onWinEnd);
+      window.removeEventListener('pointercancel', onWinEnd);
+      window.removeEventListener('blur', onWinBlur);
+      if (mobileDragCleanupRef.current === cleanup) {
+        mobileDragCleanupRef.current = null;
+      }
+    };
+
+    const onWinMove = (ev: PointerEvent) => {
+      if (!drag.active || ev.pointerId !== drag.pointerId) return;
+      const dx = ev.clientX - drag.startX;
+      const dy = ev.clientY - drag.startY;
+      if (!drag.moved) {
+        if (Math.abs(dx) > drag.threshold && Math.abs(dx) > Math.abs(dy)) {
+          drag.active = false;
+          cleanup();
+          return;
+        }
+        if (Math.abs(dy) < drag.threshold) return;
+        drag.moved = true;
+        suppressClickRef.current = true;
+      }
+      const clampedHeight = clampMobileSheetHeight(drag.startHeight + (drag.startY - ev.clientY));
+      const now = performance.now();
+      const dt = Math.max(8, now - drag.lastT);
+      drag.velocityY = (ev.clientY - drag.lastY) / dt; // px/ms, negative = flick up
+      drag.lastY = ev.clientY;
+      drag.lastT = now;
+      drag.currentHeight = clampedHeight;
+      setDragHeightPx(clampedHeight);
+    };
+
+    const finish = () => {
+      if (!drag.active) return;
+      drag.active = false;
+      cleanup();
+      if (!drag.moved) return;
+      snapMobileSheet(drag.currentHeight, drag.velocityY, mobileMode);
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 80);
+    };
+
+    const onWinEnd = (ev: PointerEvent) => {
+      if (ev.pointerId !== drag.pointerId) return;
+      finish();
+    };
+
+    const onWinBlur = () => finish();
+
+    mobileDragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onWinMove);
+    window.addEventListener('pointerup', onWinEnd);
+    window.addEventListener('pointercancel', onWinEnd);
+    window.addEventListener('blur', onWinBlur);
+  };
+
+  const onMobileHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) =>
+    startMobileDrag(e, 5);
+
+  const onMobileHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) =>
+    startMobileDrag(e, 8);
+
+  // Allow dragging the sheet down when a mobile scrollable list is at its very top
+  useEffect(() => {
+    const bodyEl = sheetBodyRef.current;
+    if (isDesktop || !bodyEl) return;
+
+    let touchState: {
+      startX: number;
+      startY: number;
+      startHeight: number;
+      currentHeight: number;
+      lastY: number;
+      lastT: number;
+      velocityY: number;
+      scrollEl: HTMLElement | null;
+      lockedDrag: boolean;
+      aborted: boolean;
+    } | null = null;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const target = e.target as HTMLElement | null;
+      const scrollEl = target?.closest('.glass-scroll') as HTMLElement | null;
+      const isVerticalScroll =
+        scrollEl !== null && scrollEl.scrollHeight > scrollEl.clientHeight + 2;
+      if (!isVerticalScroll) return;
+      if (scrollEl.scrollTop > 1) return;
+      const rect = sheetDomRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const t = e.touches[0];
+      touchState = {
+        startX: t.clientX,
+        startY: t.clientY,
+        startHeight: rect.height,
+        currentHeight: rect.height,
+        lastY: t.clientY,
+        lastT: performance.now(),
+        velocityY: 0,
+        scrollEl,
+        lockedDrag: false,
+        aborted: false,
+      };
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!touchState || touchState.aborted || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchState.startX;
+      const dy = t.clientY - touchState.startY;
+      if (!touchState.lockedDrag) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          touchState.aborted = true;
+          return;
+        }
+        if (dy < -6) {
+          // Swiping up inside list -> let list scroll normally
+          touchState.aborted = true;
+          return;
+        }
+        if (dy > 8 && (touchState.scrollEl?.scrollTop ?? 0) <= 1) {
+          touchState.lockedDrag = true;
+          suppressClickRef.current = true;
+        } else {
+          return;
+        }
+      }
+      if (e.cancelable) e.preventDefault();
+      const clampedHeight = clampMobileSheetHeight(touchState.startHeight - dy);
+      const now = performance.now();
+      const dt = Math.max(8, now - touchState.lastT);
+      touchState.velocityY = (t.clientY - touchState.lastY) / dt;
+      touchState.lastY = t.clientY;
+      touchState.lastT = now;
+      touchState.currentHeight = clampedHeight;
+      setDragHeightPx(clampedHeight);
+    };
+
+    const onTouchEnd = () => {
+      if (!touchState) return;
+      const ended = touchState;
+      touchState = null;
+      if (!ended.lockedDrag) return;
+      snapMobileSheet(ended.currentHeight, ended.velocityY, mobileMode);
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 60);
+    };
+
+    bodyEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    bodyEl.addEventListener('touchmove', onTouchMove, { passive: false });
+    bodyEl.addEventListener('touchend', onTouchEnd, { passive: true });
+    bodyEl.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      bodyEl.removeEventListener('touchstart', onTouchStart);
+      bodyEl.removeEventListener('touchmove', onTouchMove);
+      bodyEl.removeEventListener('touchend', onTouchEnd);
+      bodyEl.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [isDesktop, mobileMode]);
 
   if (desktopCollapsed) {
     return (
@@ -349,6 +518,9 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
     );
   }
 
+  const isDraggingAbovePeek = dragHeightPx !== null && dragHeightPx > 120;
+  const showPeekSummary = mobileMode === 'peek' && !isDraggingAbovePeek;
+
   const mobileFrameClass =
     dragHeightPx !== null
       ? 'bottom-0 left-0 right-0 rounded-t-[24px]'
@@ -371,6 +543,13 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
     <aside
       ref={attachSheetRef}
       style={combinedAsideStyle}
+      onClickCapture={(e) => {
+        if (!isDesktop && suppressClickRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressClickRef.current = false;
+        }
+      }}
       aria-label="Transit routes and trip details"
       className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${mobileFrameClass}`}
     >
@@ -402,15 +581,13 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
       {/* Mobile sheet real-time finger-tracking glide handle */}
       <div
         onPointerDown={onMobileHandlePointerDown}
-        onPointerMove={onMobileHandlePointerMove}
-        onPointerUp={finishMobileHandleDrag}
-        onPointerCancel={finishMobileHandleDrag}
         style={{ touchAction: 'none' }}
-        className="shrink-0 select-none md:hidden"
+        className="shrink-0 cursor-grab select-none active:cursor-grabbing md:hidden"
       >
         <div className="flex items-center justify-between px-3 pt-2 pb-1">
           <button
             type="button"
+            data-sheet-arrow="true"
             onClick={stepMobileDown}
             disabled={mobileMode === 'peek'}
             aria-label="Minimize route sheet"
@@ -427,14 +604,14 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 prev === 'peek' ? 'half' : prev === 'half' ? 'full' : 'half'
               )
             }
-            aria-label="Cycle sheet height"
-            className="flex flex-col items-center gap-1 px-6 py-1"
+            aria-label="Drag or tap to resize route sheet"
+            className="flex flex-1 flex-col items-center gap-1 px-4 py-1"
           >
             <span
               className="h-1 w-11 rounded-full opacity-50"
               style={{ background: 'var(--text-muted)' }}
             />
-            {mobileMode !== 'peek' && (
+            {!showPeekSummary && (
               <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
                 {mobileMode === 'full' ? 'Drag down' : 'Drag up · Expand'}
               </span>
@@ -443,6 +620,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
           <button
             type="button"
+            data-sheet-arrow="true"
             onClick={stepMobileUp}
             disabled={mobileMode === 'full'}
             aria-label="Expand route sheet"
@@ -453,7 +631,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
           </button>
         </div>
 
-        {mobileMode === 'peek' && (
+        {showPeekSummary && (
           <button
             type="button"
             onClick={() => setMobileMode('half')}
@@ -501,8 +679,9 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
       {/* Sheet Body (hidden on mobile when minimized to 'peek') */}
       <div
+        ref={sheetBodyRef}
         className={`min-h-0 flex-1 flex-col ${
-          mobileMode === 'peek' ? 'hidden md:flex' : 'flex'
+          showPeekSummary ? 'hidden md:flex' : 'flex'
         }`}
       >
       {/* Selected Route Trip Detail Mode */}
@@ -510,8 +689,9 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
         <div key={selectedRoute.id} className="st-view-enter flex min-h-0 flex-1 flex-col">
           {/* Header */}
           <div
+            onPointerDown={onMobileHeaderPointerDown}
+            style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'none' }}
             className="flex items-center justify-between gap-2 border-b px-4 py-3"
-            style={{ borderColor: 'var(--hairline)' }}
           >
             <button
               type="button"
@@ -581,7 +761,11 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
           </div>
 
           {/* Route Summary */}
-          <div className="space-y-3 border-b px-4 py-4" style={{ borderColor: 'var(--hairline)' }}>
+          <div
+            onPointerDown={onMobileHeaderPointerDown}
+            className="space-y-3 border-b px-4 py-4"
+            style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'none' }}
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -869,7 +1053,11 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
         /* Fleet Directory & Helpdesk Mode */
         <div className="flex min-h-0 flex-1 flex-col">
               {/* Header & Tabs */}
-          <div className="border-b px-4 pb-3 pt-2.5 md:pt-3.5" style={{ borderColor: 'var(--hairline)' }}>
+          <div
+            onPointerDown={onMobileHeaderPointerDown}
+            className="border-b px-4 pb-3 pt-2.5 md:pt-3.5"
+            style={{ borderColor: 'var(--hairline)', touchAction: isDesktop ? undefined : 'pan-x' }}
+          >
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-base font-bold tracking-tight">
