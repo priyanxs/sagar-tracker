@@ -6,8 +6,8 @@
   --text-primary: #fafafa;
   --text-secondary: #a5a6ad;
   --text-muted: #6e7079;
-  --glass-bg: #11131a;
-  --glass-bg-elevated: #171a23;
+  --glass-bg: rgba(15, 17, 24, 0.88);
+  --glass-bg-elevated: rgba(23, 26, 35, 0.90);
   --glass-bg-hover: rgba(255, 255, 255, 0.09);
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-border-strong: rgba(255, 255, 255, 0.22);
@@ -34,8 +34,8 @@ html.light {
   --text-primary: #0b0b0f;
   --text-secondary: #55565f;
   --text-muted: #797a84;
-  --glass-bg: #ffffff;
-  --glass-bg-elevated: #f8fafc;
+  --glass-bg: rgba(255, 255, 255, 0.90);
+  --glass-bg-elevated: rgba(248, 250, 252, 0.92);
   --glass-bg-hover: rgba(0, 0, 0, 0.05);
   --glass-border: rgba(16, 18, 28, 0.10);
   --glass-border-strong: rgba(16, 18, 28, 0.18);
@@ -100,9 +100,11 @@ html.light {
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp opaque surfaces so underlying map text never bleeds through */
+/* Subtle frosted glass: blurs & masks underlying map text cleanly without bleed-through */
 .liquid-glass {
   background: var(--glass-bg);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   transition: background-color 240ms ease, border-color 220ms ease, box-shadow 260ms ease, color 200ms ease;
@@ -114,6 +116,8 @@ html.light .liquid-glass {
 
 .liquid-pill {
   background: var(--glass-bg-elevated);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), 0 8px 20px rgba(0, 0, 0, 0.22);
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease;
@@ -429,32 +433,32 @@ input:focus-visible {
 
 /* ---- Sign-in backdrop --------------------------------------------------- */
 
-/* Subtle map softening behind the card without heavy muddy blur */
+/* Soften map labels behind login card so background text is unreadable */
 .st-login-map {
-  filter: blur(2.5px) saturate(110%);
-  opacity: 0.92;
+  filter: blur(6px) saturate(108%);
+  opacity: 0.90;
   will-change: transform;
 }
 
 html.light .st-login-map {
-  opacity: 0.88;
+  opacity: 0.86;
 }
 
 .st-login-veil {
   background: radial-gradient(
     ellipse at 50% 44%,
-    rgba(8, 9, 12, 0.16) 0%,
-    rgba(8, 9, 12, 0.56) 58%,
-    rgba(8, 9, 12, 0.88) 100%
+    rgba(8, 9, 12, 0.32) 0%,
+    rgba(8, 9, 12, 0.66) 58%,
+    rgba(8, 9, 12, 0.92) 100%
   );
 }
 
 html.light .st-login-veil {
   background: radial-gradient(
     ellipse at 50% 44%,
-    rgba(243, 244, 246, 0.18) 0%,
-    rgba(243, 244, 246, 0.58) 58%,
-    rgba(243, 244, 246, 0.90) 100%
+    rgba(243, 244, 246, 0.32) 0%,
+    rgba(243, 244, 246, 0.66) 58%,
+    rgba(243, 244, 246, 0.92) 100%
   );
 }
 
@@ -906,9 +910,11 @@ html.light .st-progress::after {
   animation: stToastIn 260ms cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
 }
 
-/* Crisp opaque hover tooltip for map bus chips */
+/* Frosted tooltip for map bus chips */
 .st-tooltip {
   background: var(--glass-bg-elevated) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--glass-border) !important;
   border-radius: 10px !important;
