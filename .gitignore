@@ -1,0 +1,18 @@
+# OS & editor
+.DS_Store
+.idea/
+*.iml
+
+# Node / Vite / Vercel
+node_modules/
+dist/
+web/dist/
+.vercel/
+*.tsbuildinfo
+*.log
+
+# Android build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

@@ -1,0 +1,1019 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --bg-canvas: #08090c;
+  --text-primary: #fafafa;
+  --text-secondary: #a5a6ad;
+  --text-muted: #6e7079;
+  --glass-bg: #11131a;
+  --glass-bg-elevated: #171a23;
+  --glass-bg-hover: rgba(255, 255, 255, 0.09);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-strong: rgba(255, 255, 255, 0.22);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.60), 0 4px 14px rgba(0, 0, 0, 0.36);
+  --accent-glow: rgba(6, 193, 103, 0.22);
+  --hairline: rgba(255, 255, 255, 0.09);
+  --cta-bg: #ffffff;
+  --cta-fg: #000000;
+  --cta-hover: #e4e4e7;
+  --accent-live: #06c167;
+  --accent-live-soft: rgba(6, 193, 103, 0.14);
+  --accent-live-border: rgba(6, 193, 103, 0.34);
+  --accent-campus: #3b82f6;
+  --accent-warn: #f59e0b;
+  --accent-danger: #ef4444;
+  --input-bg: rgba(255, 255, 255, 0.06);
+  --focus-ring: rgba(255, 255, 255, 0.45);
+  color-scheme: dark;
+}
+
+html.light {
+  --bg-canvas: #f3f4f6;
+  --text-primary: #0b0b0f;
+  --text-secondary: #55565f;
+  --text-muted: #797a84;
+  --glass-bg: #ffffff;
+  --glass-bg-elevated: #f8fafc;
+  --glass-bg-hover: rgba(0, 0, 0, 0.05);
+  --glass-border: rgba(16, 18, 28, 0.10);
+  --glass-border-strong: rgba(16, 18, 28, 0.18);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(16, 18, 28, 0.04);
+  --glass-shadow: 0 20px 48px rgba(16, 18, 28, 0.12), 0 4px 12px rgba(16, 18, 28, 0.07);
+  --accent-glow: rgba(5, 150, 105, 0.18);
+  --hairline: rgba(16, 18, 28, 0.07);
+  --cta-bg: #000000;
+  --cta-fg: #ffffff;
+  --cta-hover: #27272a;
+  --accent-live: #059669;
+  --accent-live-soft: rgba(5, 150, 105, 0.12);
+  --accent-live-border: rgba(5, 150, 105, 0.28);
+  --accent-campus: #2563eb;
+  --accent-warn: #d97706;
+  --accent-danger: #dc2626;
+  --input-bg: rgba(0, 0, 0, 0.045);
+  --focus-ring: rgba(0, 0, 0, 0.35);
+  color-scheme: light;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 260ms ease, color 220ms ease;
+  }
+}
+
+::selection {
+  background: var(--accent-live-soft);
+  color: var(--text-primary);
+}
+
+.font-display {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp opaque surfaces so underlying map text never bleeds through */
+.liquid-glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  transition: background-color 240ms ease, border-color 220ms ease, box-shadow 260ms ease, color 200ms ease;
+}
+
+html.light .liquid-glass {
+  background: var(--glass-bg);
+}
+
+.liquid-pill {
+  background: var(--glass-bg-elevated);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), 0 8px 20px rgba(0, 0, 0, 0.22);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease;
+}
+
+.liquid-pill:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--glass-border-strong);
+}
+
+.liquid-pill:active {
+  transform: scale(0.97);
+}
+
+.uber-cta {
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  border: none;
+  font-weight: 600;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, opacity 150ms ease;
+}
+
+.uber-cta:hover:not(:disabled) {
+  background: var(--cta-hover);
+}
+
+.uber-cta:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.uber-cta:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.glass-input {
+  background: var(--input-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.glass-input::placeholder {
+  color: var(--text-muted);
+}
+
+.glass-input:hover:not(:focus):not(.is-error) {
+  border-color: var(--glass-border-strong);
+  background: rgba(255, 255, 255, 0.075);
+}
+
+html.light .glass-input:hover:not(:focus):not(.is-error) {
+  background: rgba(0, 0, 0, 0.055);
+}
+
+.glass-input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.085);
+  border-color: var(--accent-live-border);
+  box-shadow: 0 0 0 3px var(--accent-live-soft), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html.light .glass-input:focus {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.glass-input.is-error {
+  border-color: var(--accent-danger);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Custom minimal scrollbars */
+.glass-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-border-strong) transparent;
+}
+.glass-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.glass-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.glass-scroll::-webkit-scrollbar-thumb {
+  background: var(--glass-border);
+  border-radius: 999px;
+}
+.glass-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--glass-border-strong);
+}
+
+/* Leaflet overrides & Uber Dark Map styling */
+.leaflet-container {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  background: var(--bg-canvas) !important;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+.leaflet-control-attribution {
+  display: none !important;
+}
+
+/* Basemap tiles fade in instead of popping when a layer is switched */
+.st-basemap-tiles {
+  transition: opacity 260ms ease;
+}
+
+/* Uber-style flat basemaps: colour pulled out of the Google tiles so routes,
+   stops and buses are the only saturated things on screen. */
+.map-mode-light .leaflet-tile-pane {
+  filter: saturate(16%) brightness(104%) contrast(92%);
+}
+
+.map-mode-dark .leaflet-tile-pane {
+  filter: invert(93%) hue-rotate(180deg) saturate(22%) brightness(96%) contrast(90%);
+}
+
+/* Map markers */
+.st-campus-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transform: translate(-10px, -50%);
+  cursor: pointer;
+}
+
+.st-campus-dot {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-campus);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 12px rgba(59, 130, 246, 0.6);
+  flex-shrink: 0;
+}
+
+.st-campus-dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(59, 130, 246, 0.55);
+  animation: stRadar 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+
+@keyframes stRadar {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.st-campus-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  background: #0c0e12;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
+  white-space: nowrap;
+}
+
+.st-bus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  background: #101216;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.st-bus-chip:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.st-bus-chip.is-light {
+  color: #09090b;
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+
+.st-bus-chip.is-selected {
+  padding: 5px 11px;
+  font-size: 11px;
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #06c167;
+  box-shadow: 0 0 0 4px rgba(6, 193, 103, 0.25), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.st-bus-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.st-mp-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  background: #0e1014;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.st-mp-city.is-light {
+  color: #18181b;
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+.st-stop-node {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #09090b;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.st-stop-node.is-start {
+  width: 13px;
+  height: 13px;
+  background: #06c167;
+  border: 2.5px solid #ffffff;
+}
+
+.st-stop-node.is-selected {
+  width: 15px;
+  height: 15px;
+  background: #ffffff;
+  border: 3.5px solid #06c167;
+  box-shadow: 0 0 0 4px rgba(6, 193, 103, 0.25);
+}
+
+/* Custom Leaflet Popup */
+.st-popup .leaflet-popup-content-wrapper {
+  background: var(--glass-bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  box-shadow: var(--glass-shadow);
+  padding: 2px;
+}
+
+.st-popup .leaflet-popup-tip {
+  background: var(--glass-bg-elevated);
+}
+
+.st-popup .leaflet-popup-close-button {
+  color: var(--text-secondary) !important;
+  top: 6px !important;
+  right: 8px !important;
+}
+
+/* Utility layout helpers */
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.animate-live-dot {
+  animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+/* Anything the hand can throw gets weight: a quick spring on press */
+.st-press {
+  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.st-press:active:not(:disabled) {
+  transform: scale(0.972);
+}
+
+/* ---- Sign-in backdrop --------------------------------------------------- */
+
+/* Subtle map softening behind the card without heavy muddy blur */
+.st-login-map {
+  filter: blur(2.5px) saturate(110%);
+  opacity: 0.92;
+  will-change: transform;
+}
+
+html.light .st-login-map {
+  opacity: 0.88;
+}
+
+.st-login-veil {
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    rgba(8, 9, 12, 0.16) 0%,
+    rgba(8, 9, 12, 0.56) 58%,
+    rgba(8, 9, 12, 0.88) 100%
+  );
+}
+
+html.light .st-login-veil {
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    rgba(243, 244, 246, 0.18) 0%,
+    rgba(243, 244, 246, 0.58) 58%,
+    rgba(243, 244, 246, 0.90) 100%
+  );
+}
+
+/* Soft glowing transit beacons on the backdrop map */
+.st-backdrop-bus {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--accent-live);
+  box-shadow: 0 0 18px 5px var(--accent-live-border);
+  opacity: 0.82;
+  transform: translate(-50%, -50%);
+  animation: pulseDot 2.8s ease-in-out infinite;
+}
+
+.st-backdrop-campus {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent-campus);
+  box-shadow: 0 0 26px 8px rgba(59, 130, 246, 0.45);
+  transform: translate(-50%, -50%);
+}
+
+/* One soft bloom of brand colour, nothing else tinted */
+.st-bloom {
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%);
+  filter: blur(26px);
+  will-change: transform;
+}
+
+/* Cursor-reactive specular glint across the liquid glass login card */
+.st-glass-glint {
+  background: radial-gradient(
+    420px circle at var(--glint-x, 50%) var(--glint-y, 20%),
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(6, 193, 103, 0.035) 35%,
+    transparent 70%
+  );
+  transition: opacity 250ms ease;
+}
+
+html.light .st-glass-glint {
+  background: radial-gradient(
+    420px circle at var(--glint-x, 50%) var(--glint-y, 20%),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(5, 150, 105, 0.04) 40%,
+    transparent 72%
+  );
+}
+
+.st-brand-badge {
+  background: linear-gradient(135deg, rgba(6, 193, 103, 0.22) 0%, rgba(59, 130, 246, 0.12) 100%);
+  border: 1px solid var(--accent-live-border);
+  color: var(--accent-live);
+  box-shadow: 0 8px 22px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+html.light .st-brand-badge {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.14) 0%, rgba(37, 99, 235, 0.08) 100%);
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* ---- Sign-in motion ---------------------------------------------------- */
+
+/* Content settles in, one row after another */
+@keyframes stRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.st-rise {
+  opacity: 0;
+  animation: stRise 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* The card itself arrives slightly scaled down */
+@keyframes stCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.st-card-in {
+  animation: stCardIn 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Springy checkmark pop */
+@keyframes stCheckPop {
+  0% { transform: scale(0.6); opacity: 0; }
+  65% { transform: scale(1.16); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.st-check-pop {
+  animation: stCheckPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* A bus tracing the route line across the card */
+@keyframes stTrace {
+  from {
+    stroke-dashoffset: var(--trace-length);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.st-route-trace {
+  stroke-dasharray: var(--trace-length);
+  stroke-dashoffset: var(--trace-length);
+  animation: stTrace 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@keyframes stRunner {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.st-route-runner {
+  animation: stRunner 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+/* Stop beads lighting up as the trace passes */
+@keyframes stBead {
+  0%, 100% {
+    opacity: 0.25;
+    r: 2.8;
+  }
+  50% {
+    opacity: 1;
+    r: 4.3;
+  }
+}
+
+.st-route-bead {
+  animation: stBead 3.6s ease-in-out infinite;
+}
+
+/* Slow drift on the map backdrop so the page is never dead still */
+@keyframes stDrift {
+  0% {
+    transform: scale(1.08) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.12) translate3d(-1.4%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(0, 0, 0);
+  }
+}
+
+.st-drift {
+  animation: stDrift 44s ease-in-out infinite;
+}
+
+/* Button pressed → label swaps to a moving progress bar */
+@keyframes stProgress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+.st-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: stProgress 1.1s ease-in-out infinite;
+}
+
+html.light .st-progress::after {
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.18), transparent);
+}
+
+@keyframes stShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.st-shake {
+  animation: stShake 320ms ease-in-out;
+}
+
+/* ---- Login → Map Zoom Transition --------------------------------------- */
+
+.st-login-map {
+  transition: filter 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 520ms ease;
+}
+
+.st-login-map.is-clearing {
+  filter: saturate(106%);
+  opacity: 1;
+}
+
+.st-login-veil {
+  transition: opacity 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.st-login-veil.is-clearing {
+  opacity: 0;
+}
+
+@keyframes stCardZoomOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(1.12);
+  }
+}
+
+.st-card-zoom-out {
+  animation: stCardZoomOut 460ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+/* ---- Map HUD & App Element Animations ---------------------------------- */
+
+@keyframes stHudTop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.st-hud-top {
+  animation: stHudTop 580ms cubic-bezier(0.22, 1.18, 0.36, 1) 60ms both;
+}
+
+@keyframes stHudSheetDesktop {
+  from {
+    opacity: 0;
+    translate: -28px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes stHudSheetMobile {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.st-hud-sheet {
+  animation: stHudSheetMobile 620ms cubic-bezier(0.22, 1.12, 0.36, 1) 140ms both;
+}
+
+@media (min-width: 768px) {
+  .st-hud-sheet {
+    animation: stHudSheetDesktop 620ms cubic-bezier(0.22, 1.12, 0.36, 1) 140ms both;
+  }
+}
+
+@keyframes stHudControls {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.st-hud-controls {
+  animation: stHudControls 620ms cubic-bezier(0.22, 1.12, 0.36, 1) 220ms both;
+}
+
+@keyframes stPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.st-pop-in {
+  transform-origin: top center;
+  animation: stPopIn 220ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+@keyframes stViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.st-view-enter {
+  animation: stViewEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Bus chips pop in on the map using independent CSS scale */
+@keyframes stChipIn {
+  from {
+    opacity: 0;
+    scale: 0.72;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.st-bus-chip {
+  animation: stChipIn 380ms cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+
+@keyframes stMovingRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(6, 193, 103, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(6, 193, 103, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(6, 193, 103, 0);
+  }
+}
+
+.st-bus-dot.is-moving {
+  animation: stMovingRing 2s ease-out infinite;
+}
+
+@keyframes stSelectedHalo {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(6, 193, 103, 0.28), 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(6, 193, 103, 0.14), 0 10px 28px rgba(0, 0, 0, 0.52);
+  }
+}
+
+.st-bus-chip.is-selected {
+  animation: stSelectedHalo 2.2s ease-in-out infinite;
+}
+
+/* Flowing dashed pulse along selected road-snapped route polyline */
+@keyframes stRouteFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.st-route-flow {
+  animation: stRouteFlow 1.15s linear infinite;
+}
+
+@keyframes stNodePop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.st-stop-node {
+  animation: stNodePop 320ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+  transition: scale 160ms cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 180ms ease;
+}
+
+.st-stop-node:hover {
+  scale: 1.25;
+}
+
+@keyframes stStarPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.32) rotate(-10deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.st-star-pop {
+  animation: stStarPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes stMapEnter {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.st-map-enter {
+  animation: stMapEnter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.st-toast-in {
+  animation: stToastIn 260ms cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+}
+
+/* Crisp opaque hover tooltip for map bus chips */
+.st-tooltip {
+  background: var(--glass-bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--glass-shadow) !important;
+  padding: 5px 9px !important;
+  font-family: "Inter", sans-serif !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+.st-tooltip::before {
+  display: none !important;
+}
+
+/* Trip planner custom destination & origin markers on map */
+.st-trip-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: "Inter", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translate(-50%, -120%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+}
+
+.st-trip-pin.is-origin {
+  background: #06c167;
+  color: #000000;
+  border: 2px solid #ffffff;
+}
+
+.st-trip-pin.is-dest {
+  background: #f59e0b;
+  color: #000000;
+  border: 2px solid #ffffff;
+}
+
+.st-trip-pin.is-stop-highlight {
+  background: #3b82f6;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+/* Smooth animated expand/collapse grid helper (used for stops dropdowns & fleet panels) */
+.st-collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.st-collapse-grid.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.st-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Coarse pointer / phone GPU budget: disable expensive infinite multi-marker shadows */
+@media (pointer: coarse) {
+  .st-bus-dot.is-moving {
+    animation: none;
+  }
+  .st-campus-dot::after {
+    animation: none;
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-rise,
+  .st-card-in,
+  .st-card-zoom-out,
+  .st-hud-top,
+  .st-hud-sheet,
+  .st-hud-controls,
+  .st-pop-in,
+  .st-view-enter,
+  .st-bus-chip,
+  .st-bus-dot.is-moving,
+  .st-bus-chip.is-selected,
+  .st-route-flow,
+  .st-stop-node,
+  .st-star-pop,
+  .st-map-enter,
+  .st-toast-in,
+  .st-check-pop,
+  .st-route-trace,
+  .st-route-runner,
+  .st-route-bead,
+  .st-drift,
+  .st-backdrop-bus,
+  .st-progress::after,
+  .st-shake,
+  .animate-live-dot {
+    animation: none;
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}

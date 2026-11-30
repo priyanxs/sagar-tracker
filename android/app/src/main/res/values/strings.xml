@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sagar Tracker</string>
+    <string name="campus_tagline">SISTec Bhopal • Campus Transit</string>
+    <string name="campus_badge">SISTec GN • 09:15 AM</string>
+    <string name="emergency_hotline">+91 78801 31501</string>
+</resources>

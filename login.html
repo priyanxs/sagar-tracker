@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sign in — Sagar Tracker</title>
+<style>
+  :root {
+    --bg: #141416;
+    --panel: rgba(28, 28, 30, 0.78);
+    --panel-solid: #1c1c1e;
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #f5f5f7;
+    --muted: #8e8e93;
+    --accent: rgb(48, 209, 88);
+    --accent-dim: rgba(48, 209, 88, 0.14);
+    --danger: rgb(244, 63, 94);
+    --sky: rgb(56, 189, 248);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, system-ui, "SF Pro Text", Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  /* faint map-grid backdrop, like the tracker map */
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+  }
+  .glow {
+    position: absolute;
+    width: 520px; height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(48,209,88,0.12), transparent 65%);
+    top: -160px; right: -120px;
+    pointer-events: none;
+  }
+  .glow.two {
+    background: radial-gradient(circle, rgba(56,189,248,0.08), transparent 65%);
+    top: auto; right: auto; bottom: -180px; left: -140px;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: min(400px, calc(100vw - 32px));
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 36px 32px 28px;
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 26px;
+  }
+  .brand .bus {
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(48,209,88,0.3);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+  }
+  .brand .t { font-family: -apple-system, system-ui, "SF Pro Display", "Plus Jakarta Sans", sans-serif; }
+  .brand .t .name {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .brand .t .tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .live {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid rgba(48,209,88,0.3);
+    border-radius: 9999px;
+    padding: 5px 11px;
+  }
+  .live .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+
+  h1 {
+    font-family: -apple-system, system-ui, "SF Pro Display", sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 26px; }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .control { position: relative; }
+  .control input {
+    width: 100%;
+    padding: 13px 44px 13px 16px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--panel-solid);
+    color: var(--text);
+    font-size: 14.5px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .control input::placeholder { color: #5b5b60; }
+  .control input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .control input.invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15);
+  }
+  .control .toggle {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 7px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .control .toggle:hover { color: var(--text); }
+  .error {
+    display: none;
+    font-size: 12px;
+    color: var(--danger);
+    margin: 6px 0 0 16px;
+  }
+  .error.show { display: block; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 6px 2px 22px;
+    font-size: 13px;
+  }
+  .remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .remember input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+  .row a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .row a:hover { text-decoration: underline; }
+
+  .submit {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 9999px;
+    background: var(--accent);
+    color: #04150a;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+    box-shadow: 0 10px 28px rgba(48, 209, 88, 0.25);
+  }
+  .submit:hover { transform: translateY(-1px); box-shadow: 0 14px 34px rgba(48, 209, 88, 0.35); }
+  .submit:active { transform: translateY(0); }
+  .submit:disabled { opacity: 0.55; cursor: wait; transform: none; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #5b5b60;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 22px 0;
+  }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+  .guest {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 13px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--panel-solid);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .guest:hover { background: #242427; border-color: rgba(255,255,255,0.2); }
+
+  .signup {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .signup a { color: var(--accent); font-weight: 700; text-decoration: none; }
+  .signup a:hover { text-decoration: underline; }
+
+  .footer {
+    position: absolute;
+    bottom: 16px;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #48484d;
+    z-index: 1;
+  }
+
+  @media (max-width: 400px) { .card { padding: 30px 20px 24px; } }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="glow two"></div>
+
+  <main class="card">
+    <div class="brand">
+      <div class="bus">🚌</div>
+      <div class="t">
+        <div class="name">SAGAR TRACKER</div>
+        <div class="tag">SISTec Bhopal • Campus Transit</div>
+      </div>
+      <div class="live"><span class="dot"></span>LIVE</div>
+    </div>
+
+    <h1>Welcome back</h1>
+    <p class="sub">Sign in to track your bus, routes and alerts.</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="email">Email or enrollment no.</label>
+        <div class="control">
+          <input type="text" id="email" name="email" placeholder="you@sistec.ac.in" autocomplete="username" required />
+        </div>
+        <p class="error" id="emailError">Enter your email or enrollment number.</p>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="control">
+          <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password" minlength="8" required />
+          <button type="button" class="toggle" id="togglePw" aria-label="Show password">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <p class="error" id="passwordError">Password must be at least 8 characters.</p>
+      </div>
+
+      <div class="row">
+        <label class="remember">
+          <input type="checkbox" id="remember" name="remember" />
+          Remember me
+        </label>
+        <a href="/forgot-password">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="submit" id="submitBtn">Sign in</button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <a class="guest" href="/">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      Continue as guest — view live map
+    </a>
+
+    <p class="signup">New here? <a href="/signup">Create an account</a></p>
+  </main>
+
+  <p class="footer">Sagar Group of Institutions — SISTec • Gandhi Nagar, Bhopal</p>
+
+<script>
+  const form = document.getElementById("loginForm");
+  const email = document.getElementById("email");
+  const password = document.getElementById("password");
+  const emailError = document.getElementById("emailError");
+  const passwordError = document.getElementById("passwordError");
+  const submitBtn = document.getElementById("submitBtn");
+
+  document.getElementById("togglePw").addEventListener("click", () => {
+    const hidden = password.type === "password";
+    password.type = hidden ? "text" : "password";
+    document.getElementById("togglePw").setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+  });
+
+  function validate() {
+    let ok = true;
+    const emailOk = email.value.trim().length >= 3;
+    email.classList.toggle("invalid", !emailOk);
+    emailError.classList.toggle("show", !emailOk);
+    if (!emailOk) ok = false;
+
+    const pwOk = password.value.length >= 8;
+    password.classList.toggle("invalid", !pwOk);
+    passwordError.classList.toggle("show", !pwOk);
+    if (!pwOk) ok = false;
+
+    return ok;
+  }
+
+  [email, password].forEach((input) => {
+    input.addEventListener("input", () => {
+      input.classList.remove("invalid");
+      (input === email ? emailError : passwordError).classList.remove("show");
+    });
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Signing in…";
+
+    try {
+      // Wire this to the real backend when it exists.
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user: email.value.trim(),
+          password: password.value,
+          remember: document.getElementById("remember").checked,
+        }),
+      });
+      if (res.ok) {
+        window.location.href = "/";
+      } else {
+        passwordError.textContent = "Invalid credentials. Try again.";
+        passwordError.classList.add("show");
+        password.classList.add("invalid");
+      }
+    } catch {
+      passwordError.textContent = "Could not reach the server. Try again.";
+      passwordError.classList.add("show");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign in";
+    }
+  });
+</script>
+</body>
+</html>

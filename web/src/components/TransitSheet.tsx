@@ -1,0 +1,1473 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bus,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Compass,
+  Copy,
+  Crosshair,
+  ExternalLink,
+  GripHorizontal,
+  Info,
+  MapPin,
+  Navigation,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Phone,
+  Route as RouteIcon,
+  Share2,
+  Star,
+} from 'lucide-react';
+import { useDraggable } from '../hooks/useDraggable';
+import {
+  ADVISORIES,
+  CAMPUS,
+  HELPDESK_CONTACTS,
+  computeRouteDistanceKm,
+  haversineKm,
+} from '../data/sagarService';
+import { TripPlannerPanel, type PlannerSubMode } from './TripPlannerPanel';
+import type {
+  BusStop,
+  MapRegionMode,
+  PlaceCandidate,
+  PlannedTrip,
+  RouteGeometry,
+  RouteWithTelemetry,
+} from '../types/transit';
+
+export type MobileSheetMode = 'peek' | 'half' | 'full';
+
+type SheetTab = 'ROUTES' | 'PLANNER' | 'LIVE' | 'HELPDESK';
+type AreaFilter =
+  | 'ALL'
+  | 'PINNED'
+  | 'LIVE'
+  | 'KAROND'
+  | 'KOLAR'
+  | 'SEHORE'
+  | 'VIDISHA'
+  | 'BAIRAGARH';
+
+interface TransitSheetProps {
+  routes: RouteWithTelemetry[];
+  selectedRoute: RouteWithTelemetry | null;
+  selectedStop: BusStop | null;
+  routeGeometry: RouteGeometry | null;
+  favoriteIds: string[];
+  lastSyncLabel: string;
+  activeRegion?: MapRegionMode;
+  userPosition: { lat: number; lng: number } | null;
+  pickedOrigin: { lat: number; lng: number; label: string } | null;
+  dispersalDestination: PlaceCandidate | null;
+  activeTripPlan: PlannedTrip | null;
+  mapPickMode: 'ORIGIN' | 'DEST' | null;
+  plannerSignal?: { subMode: PlannerSubMode; seq: number } | null;
+  onSelectRegion?: (region: MapRegionMode) => void;
+  onSelectRoute: (routeId: string | null) => void;
+  onSelectStop: (stop: BusStop) => void;
+  onFocusRouteBus: (route: RouteWithTelemetry) => void;
+  onToggleFavorite: (routeId: string) => void;
+  onShareRoute: (route: RouteWithTelemetry) => void;
+  onCopyText: (label: string, text: string) => void;
+  onMobileModeChange?: (mode: MobileSheetMode) => void;
+  onChangeDispersalDestination: (place: PlaceCandidate | null) => void;
+  onSelectTripPlan: (trip: PlannedTrip) => void;
+  onViewTripRoute: (trip: PlannedTrip) => void;
+  onRequestGps: () => void;
+  onSetQuickOrigin: (origin: { lat: number; lng: number; label: string }) => void;
+  onToggleMapPick: (mode: 'ORIGIN' | 'DEST' | null) => void;
+}
+
+const AREA_FILTERS: { id: AreaFilter; label: string }[] = [
+  { id: 'ALL', label: 'All' },
+  { id: 'PINNED', label: 'Pinned' },
+  { id: 'LIVE', label: 'Live GPS' },
+  { id: 'KAROND', label: 'Karond' },
+  { id: 'KOLAR', label: 'Kolar' },
+  { id: 'SEHORE', label: 'Sehore' },
+  { id: 'VIDISHA', label: 'Vidisha' },
+  { id: 'BAIRAGARH', label: 'Bairagarh' },
+];
+
+export const TransitSheet: React.FC<TransitSheetProps> = ({
+  routes,
+  selectedRoute,
+  selectedStop,
+  routeGeometry,
+  favoriteIds,
+  lastSyncLabel,
+  activeRegion,
+  userPosition,
+  pickedOrigin,
+  dispersalDestination,
+  activeTripPlan,
+  mapPickMode,
+  plannerSignal,
+  onSelectRegion,
+  onSelectRoute,
+  onSelectStop,
+  onFocusRouteBus,
+  onToggleFavorite,
+  onShareRoute,
+  onCopyText,
+  onMobileModeChange,
+  onChangeDispersalDestination,
+  onSelectTripPlan,
+  onViewTripRoute,
+  onRequestGps,
+  onSetQuickOrigin,
+  onToggleMapPick,
+}) => {
+  const [activeTab, setActiveTab] = useState<SheetTab>('ROUTES');
+  const [plannerSubMode, setPlannerSubMode] = useState<PlannerSubMode>('NEARBY');
+  const [areaFilter, setAreaFilter] = useState<AreaFilter>('ALL');
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [mobileMode, setMobileMode] = useState<MobileSheetMode>('half');
+  const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+  const [copiedVehicle, setCopiedVehicle] = useState(false);
+  const mobileDragRef = useRef<{
+    startY: number;
+    startHeight: number;
+    lastY: number;
+    lastT: number;
+    velocityY: number;
+    active: boolean;
+  } | null>(null);
+  const sheetDomRef = useRef<HTMLElement | null>(null);
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (!plannerSignal) return;
+    setActiveTab('PLANNER');
+    setPlannerSubMode(plannerSignal.subMode);
+    if (!isDesktop && mobileMode === 'peek') {
+      setMobileMode('half');
+    }
+  }, [plannerSignal, isDesktop]);
+
+  useEffect(() => {
+    onMobileModeChange?.(mobileMode);
+  }, [mobileMode, onMobileModeChange]);
+
+  useEffect(() => {
+    setCopiedVehicle(false);
+  }, [selectedRoute?.id]);
+
+  // The routes panel can be parked anywhere over the map (desktop only)
+  const { panelRef, handleProps, panelStyle, isMoved, reset } = useDraggable('routes', isDesktop);
+
+  const attachSheetRef = (node: HTMLElement | null) => {
+    sheetDomRef.current = node;
+    panelRef(node);
+  };
+
+  const filteredRoutes = useMemo(() => {
+    let list = routes;
+    if (activeTab === 'LIVE') {
+      list = list.filter((r) => r.isLive);
+    }
+    if (areaFilter === 'PINNED') {
+      list = list.filter((r) => favoriteIds.includes(r.id));
+    } else if (areaFilter === 'LIVE') {
+      list = list.filter((r) => r.isLive);
+    } else if (areaFilter !== 'ALL') {
+      list = list.filter(
+        (r) =>
+          r.area.toUpperCase().includes(areaFilter) ||
+          r.stops.some((s) => s.name.toUpperCase().includes(areaFilter))
+      );
+    }
+    return list;
+  }, [routes, activeTab, areaFilter, favoriteIds]);
+
+  const liveCount = useMemo(() => routes.filter((r) => r.isLive).length, [routes]);
+  const movingCount = useMemo(() => routes.filter((r) => r.isMoving).length, [routes]);
+  const pinnedRoutes = useMemo(
+    () => routes.filter((r) => favoriteIds.includes(r.id)),
+    [routes, favoriteIds]
+  );
+
+  const selectedRouteMetrics = useMemo(() => {
+    if (!selectedRoute) return null;
+    const distanceKm = computeRouteDistanceKm(selectedRoute, routeGeometry);
+    const estMinutes =
+      routeGeometry?.duration_min && routeGeometry.duration_min > 0
+        ? Math.round(routeGeometry.duration_min)
+        : distanceKm > 0
+        ? Math.max(12, Math.round((distanceKm / 26) * 60))
+        : 0;
+
+    let activeIdx = -1;
+    let nearestStopName: string | null = null;
+
+    if (selectedStop) {
+      activeIdx = selectedRoute.stops.findIndex(
+        (s) => s.s_no === selectedStop.s_no && s.name === selectedStop.name
+      );
+      nearestStopName = selectedStop.name;
+    } else if (selectedRoute.telemetry && selectedRoute.stops.length > 0) {
+      let bestDist = Infinity;
+      selectedRoute.stops.forEach((s, idx) => {
+        const d = haversineKm(
+          selectedRoute.telemetry!.lat,
+          selectedRoute.telemetry!.lng,
+          s.lat,
+          s.lng
+        );
+        if (d < bestDist) {
+          bestDist = d;
+          activeIdx = idx;
+          nearestStopName = s.name;
+        }
+      });
+    }
+
+    const totalStops = selectedRoute.stops.length;
+    const progressPct =
+      totalStops > 1 && activeIdx >= 0
+        ? Math.round(((activeIdx + 1) / totalStops) * 100)
+        : selectedRoute.isMoving
+        ? 35
+        : 0;
+
+    return {
+      distanceKm,
+      estMinutes,
+      activeIdx,
+      nearestStopName,
+      progressPct,
+    };
+  }, [selectedRoute, selectedStop, routeGeometry]);
+
+  const openDirections = (lat: number, lng: number) => {
+    window.open(
+      `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
+
+  const handleCopyVehicle = (vehicleNo: string) => {
+    onCopyText('Vehicle number', vehicleNo);
+    setCopiedVehicle(true);
+    window.setTimeout(() => setCopiedVehicle(false), 1800);
+  };
+
+  const handlePickRoute = (routeId: string | null) => {
+    onSelectRoute(routeId);
+    if (!isDesktop && routeId && mobileMode === 'full') {
+      setMobileMode('half');
+    }
+  };
+
+  const stepMobileUp = () =>
+    setMobileMode((prev) => (prev === 'peek' ? 'half' : 'full'));
+
+  const stepMobileDown = () =>
+    setMobileMode((prev) => (prev === 'full' ? 'half' : 'peek'));
+
+  const getMobileSnapHeights = () => {
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 760;
+    return {
+      peek: 88,
+      half: Math.min(440, Math.max(300, Math.round(vh * 0.49))),
+      full: Math.max(460, vh - 60),
+    };
+  };
+
+  const onMobileHandlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isDesktop || e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button')) return; // let chevron/cycle buttons click normally
+    const rect = sheetDomRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    mobileDragRef.current = {
+      startY: e.clientY,
+      startHeight: rect.height,
+      lastY: e.clientY,
+      lastT: performance.now(),
+      velocityY: 0,
+      active: true,
+    };
+    setDragHeightPx(rect.height);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const onMobileHandlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = mobileDragRef.current;
+    if (!drag || !drag.active) return;
+    const snaps = getMobileSnapHeights();
+    const rawHeight = drag.startHeight + (drag.startY - e.clientY);
+    // Gentle rubber band past edges
+    const clampedHeight =
+      rawHeight < snaps.peek
+        ? snaps.peek - (snaps.peek - rawHeight) * 0.25
+        : rawHeight > snaps.full
+        ? snaps.full + (rawHeight - snaps.full) * 0.2
+        : rawHeight;
+    const now = performance.now();
+    const dt = Math.max(8, now - drag.lastT);
+    drag.velocityY = (e.clientY - drag.lastY) / dt; // px/ms, negative = flick up
+    drag.lastY = e.clientY;
+    drag.lastT = now;
+    setDragHeightPx(clampedHeight);
+  };
+
+  const finishMobileHandleDrag = (e?: React.PointerEvent<HTMLDivElement>) => {
+    const drag = mobileDragRef.current;
+    if (!drag || !drag.active) return;
+    drag.active = false;
+    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    const snaps = getMobileSnapHeights();
+    const currentH = dragHeightPx ?? drag.startHeight;
+    // Project slightly ahead using flick velocity so quick swipes glide decisively
+    const projectedH = currentH - drag.velocityY * 140;
+
+    const candidates: { mode: MobileSheetMode; h: number }[] = [
+      { mode: 'peek', h: snaps.peek },
+      { mode: 'half', h: snaps.half },
+      { mode: 'full', h: snaps.full },
+    ];
+    let best = candidates[0];
+    let bestDist = Infinity;
+    for (const c of candidates) {
+      const d = Math.abs(projectedH - c.h);
+      if (d < bestDist) {
+        bestDist = d;
+        best = c;
+      }
+    }
+    setDragHeightPx(null);
+    setMobileMode(best.mode);
+  };
+
+  if (desktopCollapsed) {
+    return (
+      <div className="st-hud-top fixed left-4 top-[76px] z-20 hidden md:block">
+        <button
+          type="button"
+          onClick={() => setDesktopCollapsed(false)}
+          className="liquid-glass st-press flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold"
+        >
+          <PanelLeftOpen size={15} />
+          <span>Routes ({routes.length})</span>
+          {movingCount > 0 && (
+            <span
+              className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular"
+              style={{
+                background: 'var(--accent-live-soft)',
+                color: 'var(--accent-live)',
+              }}
+            >
+              <span
+                className="animate-live-dot h-1.5 w-1.5 rounded-full"
+                style={{ background: 'var(--accent-live)' }}
+              />
+              {movingCount}
+            </span>
+          )}
+        </button>
+      </div>
+    );
+  }
+
+  const mobileFrameClass =
+    dragHeightPx !== null
+      ? 'bottom-0 left-0 right-0 rounded-t-[24px]'
+      : mobileMode === 'full'
+      ? 'bottom-0 left-0 right-0 top-[60px] rounded-t-[24px]'
+      : mobileMode === 'peek'
+      ? 'bottom-0 left-0 right-0 h-auto rounded-t-[24px] md:h-auto'
+      : 'bottom-0 left-0 right-0 h-[49dvh] min-h-[300px] max-h-[440px] rounded-t-[24px] md:h-auto md:max-h-none';
+
+  const combinedAsideStyle: React.CSSProperties | undefined = !isDesktop
+    ? dragHeightPx !== null
+      ? { height: `${Math.round(dragHeightPx)}px`, transition: 'none', willChange: 'height' }
+      : { transition: 'height 300ms cubic-bezier(0.22, 1, 0.36, 1), top 300ms cubic-bezier(0.22, 1, 0.36, 1)' }
+    : panelStyle;
+
+  return (
+    <aside
+      ref={attachSheetRef}
+      style={combinedAsideStyle}
+      aria-label="Transit routes and trip details"
+      className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${mobileFrameClass}`}
+    >
+      {/* Desktop grab bar — park the panel wherever it suits the rider */}
+      <div
+        {...handleProps}
+        title="Drag to move · double-click to snap back"
+        className="hidden select-none items-center gap-2 px-4 pt-3 pb-0.5 md:flex"
+      >
+        <GripHorizontal size={14} style={{ color: 'var(--text-muted)' }} />
+        <span
+          className="text-[10px] font-semibold uppercase tracking-[0.12em]"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Routes
+        </span>
+        {isMoved && (
+          <button
+            type="button"
+            onClick={reset}
+            className="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            Snap back
+          </button>
+        )}
+      </div>
+
+      {/* Mobile sheet real-time finger-tracking glide handle */}
+      <div
+        onPointerDown={onMobileHandlePointerDown}
+        onPointerMove={onMobileHandlePointerMove}
+        onPointerUp={finishMobileHandleDrag}
+        onPointerCancel={finishMobileHandleDrag}
+        style={{ touchAction: 'none' }}
+        className="shrink-0 select-none md:hidden"
+      >
+        <div className="flex items-center justify-between px-3 pt-2 pb-1">
+          <button
+            type="button"
+            onClick={stepMobileDown}
+            disabled={mobileMode === 'peek'}
+            aria-label="Minimize route sheet"
+            className="flex h-9 w-9 items-center justify-center rounded-full transition-opacity disabled:opacity-25"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <ChevronDown size={17} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setMobileMode((prev) =>
+                prev === 'peek' ? 'half' : prev === 'half' ? 'full' : 'half'
+              )
+            }
+            aria-label="Cycle sheet height"
+            className="flex flex-col items-center gap-1 px-6 py-1"
+          >
+            <span
+              className="h-1 w-11 rounded-full opacity-50"
+              style={{ background: 'var(--text-muted)' }}
+            />
+            {mobileMode !== 'peek' && (
+              <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                {mobileMode === 'full' ? 'Drag down' : 'Drag up · Expand'}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={stepMobileUp}
+            disabled={mobileMode === 'full'}
+            aria-label="Expand route sheet"
+            className="flex h-9 w-9 items-center justify-center rounded-full transition-opacity disabled:opacity-25"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <ChevronUp size={17} />
+          </button>
+        </div>
+
+        {mobileMode === 'peek' && (
+          <button
+            type="button"
+            onClick={() => setMobileMode('half')}
+            className="flex w-full items-center justify-between gap-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-0.5 text-left"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  selectedRoute?.isMoving || movingCount > 0 ? 'animate-live-dot' : ''
+                }`}
+                style={{ background: 'var(--accent-live)' }}
+              />
+              {selectedRoute ? (
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold">
+                    <span className="font-mono-num">R{selectedRoute.shortNo}</span> ·{' '}
+                    {selectedRoute.area}
+                  </div>
+                  <div className="text-[11px] tabular" style={{ color: 'var(--text-muted)' }}>
+                    {selectedRoute.isMoving
+                      ? `${Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)} km/h · `
+                      : ''}
+                    {selectedRoute.stops.length} stops
+                  </div>
+                </div>
+              ) : (
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold">
+                    Campus Transit Fleet
+                  </div>
+                  <div className="text-[11px] tabular" style={{ color: 'var(--text-muted)' }}>
+                    {routes.length} routes · {liveCount} live GPS · {movingCount} moving
+                  </div>
+                </div>
+              )}
+            </div>
+            <span
+              className="uber-cta shrink-0 rounded-full px-3 py-1.5 text-[11px]"
+            >
+              {selectedRoute ? 'Trip info' : 'Browse'}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Sheet Body (hidden on mobile when minimized to 'peek') */}
+      <div
+        className={`min-h-0 flex-1 flex-col ${
+          mobileMode === 'peek' ? 'hidden md:flex' : 'flex'
+        }`}
+      >
+      {/* Selected Route Trip Detail Mode */}
+      {selectedRoute ? (
+        <div key={selectedRoute.id} className="st-view-enter flex min-h-0 flex-1 flex-col">
+          {/* Header */}
+          <div
+            className="flex items-center justify-between gap-2 border-b px-4 py-3"
+            style={{ borderColor: 'var(--hairline)' }}
+          >
+            <button
+              type="button"
+              onClick={() => handlePickRoute(null)}
+              className="st-press flex min-h-[36px] items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+            >
+              <ArrowLeft size={14} />
+              <span>All routes</span>
+            </button>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(selectedRoute.id)}
+                aria-label={favoriteIds.includes(selectedRoute.id) ? 'Unpin route' : 'Pin route'}
+                title={favoriteIds.includes(selectedRoute.id) ? 'Unpin route' : 'Pin route'}
+                className="st-press flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)]"
+                style={{
+                  color: favoriteIds.includes(selectedRoute.id)
+                    ? '#f59e0b'
+                    : 'var(--text-secondary)',
+                }}
+              >
+                <Star
+                  key={favoriteIds.includes(selectedRoute.id) ? 'starred' : 'unstarred'}
+                  size={15}
+                  className={favoriteIds.includes(selectedRoute.id) ? 'st-star-pop' : ''}
+                  fill={favoriteIds.includes(selectedRoute.id) ? '#f59e0b' : 'none'}
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onShareRoute(selectedRoute)}
+                aria-label="Copy shareable route link"
+                title="Copy route link"
+                className="st-press flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)]"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <Share2 size={14} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onFocusRouteBus(selectedRoute)}
+                title="Center map on bus"
+                className="st-press flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+                style={{
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--glass-border)',
+                }}
+              >
+                <Crosshair size={13} />
+                <span>Locate</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDesktopCollapsed(true)}
+                aria-label="Hide panel"
+                className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <PanelLeftClose size={15} />
+              </button>
+            </div>
+          </div>
+
+          {/* Route Summary */}
+          <div className="space-y-3 border-b px-4 py-4" style={{ borderColor: 'var(--hairline)' }}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className="font-mono-num rounded-lg px-2 py-0.5 text-xs font-bold"
+                    style={{ background: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+                  >
+                    ROUTE {selectedRoute.shortNo}
+                  </span>
+                  <span
+                    className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    style={{
+                      background: selectedRoute.isLive
+                        ? 'var(--accent-live-soft)'
+                        : 'var(--input-bg)',
+                      color: selectedRoute.isLive
+                        ? 'var(--accent-live)'
+                        : 'var(--text-muted)',
+                      border: `1px solid ${
+                        selectedRoute.isLive ? 'var(--accent-live-border)' : 'var(--glass-border)'
+                      }`,
+                    }}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        selectedRoute.isMoving ? 'animate-live-dot' : ''
+                      }`}
+                      style={{
+                        background: selectedRoute.isLive
+                          ? 'var(--accent-live)'
+                          : 'var(--text-muted)',
+                      }}
+                    />
+                    <span>{selectedRoute.telemetry?.status || 'Scheduled'}</span>
+                  </span>
+                </div>
+
+                <h2 className="font-display mt-2 truncate text-lg font-bold tracking-tight">
+                  {selectedRoute.area}
+                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyVehicle(selectedRoute.vehicle_no)}
+                    title="Copy vehicle registration number"
+                    className="font-mono-num st-press inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] transition-colors hover:bg-[var(--glass-bg-hover)]"
+                    style={{
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: copiedVehicle ? 'var(--accent-live)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    <span>{selectedRoute.vehicle_no}</span>
+                    {copiedVehicle ? <Check size={10} /> : <Copy size={10} />}
+                  </button>
+                  <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    · {selectedRoute.stops.length} stops
+                  </span>
+                </div>
+              </div>
+
+              <div className="shrink-0 text-right">
+                <div className="font-mono-num text-xl font-bold tabular">
+                  {Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)}
+                  <span className="ml-0.5 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                    km/h
+                  </span>
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  Arrives {CAMPUS.arrivalTime}
+                </div>
+              </div>
+            </div>
+
+            {/* Distance, Est. Trip Duration & Progress Strip */}
+            {selectedRouteMetrics && selectedRouteMetrics.distanceKm > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className="font-mono-num inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium tabular"
+                    style={{
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <RouteIcon size={11} style={{ color: 'var(--accent-live)' }} />
+                    <span>
+                      {routeGeometry?.distance_km ? '' : '~'}
+                      {selectedRouteMetrics.distanceKm.toFixed(1)} km
+                    </span>
+                  </span>
+                  {selectedRouteMetrics.estMinutes > 0 && (
+                    <span
+                      className="font-mono-num inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium tabular"
+                      style={{
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--glass-border)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      <Clock size={11} style={{ color: 'var(--accent-campus)' }} />
+                      <span>~{selectedRouteMetrics.estMinutes} min</span>
+                    </span>
+                  )}
+                  {selectedRouteMetrics.nearestStopName && (
+                    <span
+                      className="truncate rounded-lg px-2 py-1 text-[11px]"
+                      style={{
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--glass-border)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {selectedStop ? 'Selected: ' : 'Near: '}
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        {selectedRouteMetrics.nearestStopName}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+
+                {selectedRoute.stops.length > 1 && (
+                  <div
+                    className="h-1 w-full overflow-hidden rounded-full"
+                    style={{ background: 'var(--input-bg)' }}
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="h-full rounded-full transition-all duration-500 ease-out"
+                      style={{
+                        width: `${Math.max(8, selectedRouteMetrics.progressPct)}%`,
+                        background:
+                          'linear-gradient(90deg, var(--accent-live), var(--accent-campus))',
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {selectedRoute.telemetry?.location && (
+              <div
+                className="flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed"
+                style={{
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--glass-border)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <MapPin size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-live)' }} />
+                <span className="line-clamp-2">{selectedRoute.telemetry.location}</span>
+              </div>
+            )}
+
+            {/* Driver & Quick Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="min-w-0">
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  Driver
+                </div>
+                <div className="truncate text-xs font-semibold">
+                  {selectedRoute.driver.name}
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <a
+                  href={`tel:${selectedRoute.driver.phone}`}
+                  className="liquid-pill flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <Phone size={13} style={{ color: 'var(--accent-live)' }} />
+                  <span>Call</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedStop
+                      ? { lat: selectedStop.lat, lng: selectedStop.lng }
+                      : selectedRoute.telemetry
+                      ? { lat: selectedRoute.telemetry.lat, lng: selectedRoute.telemetry.lng }
+                      : { lat: CAMPUS.lat, lng: CAMPUS.lng };
+                    openDirections(target.lat, target.lng);
+                  }}
+                  className="uber-cta flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs"
+                >
+                  <Navigation size={13} />
+                  <span>Directions</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Stop Timeline */}
+          <div className="glass-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            {selectedRoute.stops.length === 0 ? (
+              <div
+                className="rounded-2xl p-5 text-center text-xs leading-relaxed"
+                style={{
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--glass-border)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                Live transit bus without fixed intermediate stops. Track its real-time GPS pin directly on the map.
+              </div>
+            ) : (
+              <div className="relative pl-5">
+                {/* Vertical connector */}
+                <div
+                  className="absolute bottom-4 left-[7px] top-3 w-[1.5px]"
+                  style={{ background: 'var(--glass-border-strong)' }}
+                />
+
+                {selectedRoute.stops.map((stop, idx) => {
+                  const isFirst = idx === 0;
+                  const isLast = idx === selectedRoute.stops.length - 1;
+                  const isActiveStop =
+                    selectedStop?.s_no === stop.s_no && selectedStop?.name === stop.name;
+
+                  return (
+                    <div
+                      key={`${stop.s_no}-${stop.name}`}
+                      className="st-rise group relative flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors hover:bg-[var(--glass-bg-hover)]"
+                      style={{
+                        background: isActiveStop ? 'var(--input-bg)' : 'transparent',
+                        animationDelay: `${Math.min(idx, 12) * 24}ms`,
+                      }}
+                    >
+                      {/* Timeline node */}
+                      <span
+                        className="absolute -left-[18px] top-1/2 -translate-y-1/2"
+                        style={{
+                          width: isActiveStop ? 12 : 9,
+                          height: isActiveStop ? 12 : 9,
+                          borderRadius: isLast ? 3 : '50%',
+                          background: isFirst
+                            ? 'var(--accent-live)'
+                            : isLast
+                            ? 'var(--accent-campus)'
+                            : isActiveStop
+                            ? 'var(--cta-bg)'
+                            : 'var(--bg-canvas)',
+                          border: `2px solid ${
+                            isFirst
+                              ? 'var(--accent-live)'
+                              : isLast
+                              ? 'var(--accent-campus)'
+                              : 'var(--text-primary)'
+                          }`,
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => onSelectStop(stop)}
+                        className="flex min-w-0 flex-1 items-center justify-between gap-2 py-0.5 text-left"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold">
+                            {stop.name}
+                          </div>
+                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            Stop {stop.s_no}
+                          </div>
+                        </div>
+
+                        <div
+                          className="font-mono-num flex shrink-0 items-center gap-1 text-xs font-medium tabular"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          <Clock size={11} style={{ color: 'var(--text-muted)' }} />
+                          <span>{stop.time}</span>
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Fleet Directory & Helpdesk Mode */
+        <div className="flex min-h-0 flex-1 flex-col">
+              {/* Header & Tabs */}
+          <div className="border-b px-4 pb-3 pt-2.5 md:pt-3.5" style={{ borderColor: 'var(--hairline)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-base font-bold tracking-tight">
+                  Campus Transit Fleet
+                </h2>
+                <p className="text-[11px] tabular" style={{ color: 'var(--text-muted)' }}>
+                  {routes.length} routes · {liveCount} live GPS · Synced {lastSyncLabel}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDesktopCollapsed(true)}
+                aria-label="Hide panel"
+                className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)] md:flex"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <PanelLeftClose size={15} />
+              </button>
+            </div>
+
+            {/* Mobile region switcher (All MP | Bhopal | SISTec GN) with sliding pill */}
+            {onSelectRegion && (
+              <div
+                className="relative mt-2 grid grid-cols-3 rounded-xl p-1 lg:hidden"
+                style={{
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--glass-border)',
+                }}
+                role="group"
+                aria-label="Map region view"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-1 top-1 left-1 rounded-lg shadow-sm"
+                  style={{
+                    width: 'calc((100% - 8px) / 3)',
+                    background: 'var(--cta-bg)',
+                    transform: `translateX(${
+                      activeRegion === 'MP' ? 0 : activeRegion === 'CAMPUS' ? 200 : 100
+                    }%)`,
+                    transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                />
+                {(
+                  [
+                    { id: 'MP', label: 'All MP' },
+                    { id: 'BHOPAL', label: 'Bhopal' },
+                    { id: 'CAMPUS', label: 'SISTec GN' },
+                  ] as { id: MapRegionMode; label: string }[]
+                ).map((item) => {
+                  const active = activeRegion === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSelectRegion(item.id)}
+                      className="relative z-10 rounded-lg py-1.5 text-[11px] font-semibold transition-colors duration-200"
+                      style={{
+                        color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* 3-stat interactive glass summary strip with active toggle spring */}
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('LIVE');
+                  setAreaFilter('ALL');
+                }}
+                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
+                style={{
+                  background:
+                    activeTab === 'LIVE' ? 'var(--accent-live-soft)' : 'var(--input-bg)',
+                  border: `1px solid ${
+                    activeTab === 'LIVE' ? 'var(--accent-live-border)' : 'var(--glass-border)'
+                  }`,
+                  transform: activeTab === 'LIVE' ? 'translateY(-1px)' : 'none',
+                }}
+              >
+                <div>
+                  <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Moving
+                  </div>
+                  <div className="font-mono-num text-sm font-bold tabular" style={{ color: movingCount > 0 ? 'var(--accent-live)' : 'var(--text-primary)' }}>
+                    {movingCount}
+                  </div>
+                </div>
+                <span
+                  className={`h-2 w-2 rounded-full ${movingCount > 0 ? 'animate-live-dot' : ''}`}
+                  style={{ background: movingCount > 0 ? 'var(--accent-live)' : 'var(--text-muted)' }}
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('PLANNER');
+                  setPlannerSubMode('NEARBY');
+                }}
+                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
+                style={{
+                  background:
+                    activeTab === 'PLANNER' ? 'rgba(59, 130, 246, 0.14)' : 'var(--input-bg)',
+                  border: `1px solid ${
+                    activeTab === 'PLANNER' ? 'rgba(59, 130, 246, 0.36)' : 'var(--glass-border)'
+                  }`,
+                  transform: activeTab === 'PLANNER' ? 'translateY(-1px)' : 'none',
+                }}
+              >
+                <div>
+                  <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Nearby
+                  </div>
+                  <div className="font-mono-num text-xs font-bold" style={{ color: 'var(--accent-campus)' }}>
+                    Trip
+                  </div>
+                </div>
+                <Compass size={13} style={{ color: 'var(--accent-campus)' }} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('ROUTES');
+                  setAreaFilter('ALL');
+                }}
+                className="st-press flex items-center justify-between rounded-xl px-2.5 py-1.5 text-left transition-all duration-200 hover:bg-[var(--glass-bg-hover)]"
+                style={{
+                  background:
+                    activeTab === 'ROUTES' ? 'var(--glass-bg-hover)' : 'var(--input-bg)',
+                  border: `1px solid ${
+                    activeTab === 'ROUTES' ? 'var(--glass-border-strong)' : 'var(--glass-border)'
+                  }`,
+                  transform: activeTab === 'ROUTES' ? 'translateY(-1px)' : 'none',
+                }}
+              >
+                <div>
+                  <div className="text-[9.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Fleet
+                  </div>
+                  <div className="font-mono-num text-sm font-bold tabular">
+                    {routes.length}
+                  </div>
+                </div>
+                <Bus size={13} style={{ color: 'var(--text-muted)' }} />
+              </button>
+            </div>
+
+            {/* Animated Segmented Fleet Tabs with sliding thumb */}
+            <div
+              className="relative mt-2.5 grid grid-cols-4 rounded-xl p-1"
+              style={{
+                background: 'var(--input-bg)',
+                border: '1px solid var(--glass-border)',
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-1 top-1 left-1 rounded-lg shadow-sm"
+                style={{
+                  width: 'calc((100% - 8px) / 4)',
+                  background: 'var(--cta-bg)',
+                  transform: `translateX(${
+                    (['ROUTES', 'PLANNER', 'LIVE', 'HELPDESK'] as SheetTab[]).indexOf(activeTab) *
+                    100
+                  }%)`,
+                  transition: 'transform 280ms cubic-bezier(0.22, 1.12, 0.36, 1)',
+                }}
+              />
+              {(
+                [
+                  { id: 'ROUTES', label: `Routes` },
+                  { id: 'PLANNER', label: `Nearby` },
+                  { id: 'LIVE', label: `Live (${liveCount})` },
+                  { id: 'HELPDESK', label: 'Help' },
+                ] as { id: SheetTab; label: string }[]
+              ).map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className="relative z-10 rounded-lg py-1.5 text-[11.5px] font-semibold tabular transition-colors duration-200"
+                    style={{
+                      color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Pinned Quick-Jump bar (smoothly collapses when not in Routes/Live) */}
+            <div
+              className={`st-collapse-grid ${
+                (activeTab === 'ROUTES' || activeTab === 'LIVE') && pinnedRoutes.length > 0
+                  ? 'is-open'
+                  : ''
+              }`}
+            >
+              <div className="st-collapse-inner">
+                <div className="glass-scroll mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {pinnedRoutes.map((pr) => (
+                    <button
+                      key={`pin-${pr.id}`}
+                      type="button"
+                      onClick={() => handlePickRoute(pr.id)}
+                      className="st-press flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
+                      style={{
+                        background: 'rgba(245, 158, 11, 0.12)',
+                        color: '#fbbf24',
+                        border: '1px solid rgba(245, 158, 11, 0.28)',
+                      }}
+                    >
+                      <Star size={10} fill="#fbbf24" />
+                      <span className="font-mono-num">R{pr.shortNo}</span>
+                      <span className="max-w-[90px] truncate">{pr.area}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Area filter pills (smoothly collapses on Nearby / Helpdesk) */}
+            <div
+              className={`st-collapse-grid ${
+                activeTab === 'ROUTES' || activeTab === 'LIVE' ? 'is-open' : ''
+              }`}
+            >
+              <div className="st-collapse-inner">
+                <div className="glass-scroll mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {AREA_FILTERS.map((f) => {
+                    const active = areaFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setAreaFilter(f.id)}
+                        className="st-press shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium transition-all duration-200 md:px-2.5 md:py-1"
+                        style={{
+                          background: active ? 'var(--cta-bg)' : 'var(--input-bg)',
+                          color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
+                          border: `1px solid ${active ? 'transparent' : 'var(--glass-border)'}`,
+                          transform: active ? 'scale(1.03)' : 'scale(1)',
+                        }}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tab Content */}
+          {activeTab === 'PLANNER' ? (
+            <TripPlannerPanel
+              routes={routes}
+              userPosition={userPosition}
+              pickedOrigin={pickedOrigin}
+              dispersalDestination={dispersalDestination}
+              activeTripPlan={activeTripPlan}
+              mapPickMode={mapPickMode}
+              initialSubMode={plannerSubMode}
+              onChangeDispersalDestination={onChangeDispersalDestination}
+              onSelectTripPlan={(trip) => {
+                onSelectTripPlan(trip);
+                if (!isDesktop && mobileMode === 'full') {
+                  setMobileMode('half');
+                }
+              }}
+              onViewTripRoute={(trip) => {
+                onViewTripRoute(trip);
+                if (!isDesktop && mobileMode === 'full') {
+                  setMobileMode('half');
+                }
+              }}
+              onRequestGps={onRequestGps}
+              onSetQuickOrigin={onSetQuickOrigin}
+              onToggleMapPick={(mode) => {
+                onToggleMapPick(mode);
+                if (mode && !isDesktop && mobileMode === 'full') {
+                  setMobileMode('peek');
+                }
+              }}
+            />
+          ) : activeTab === 'HELPDESK' ? (
+            <div key="tab-helpdesk" className="st-view-enter glass-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              {/* Live Advisories */}
+              <div className="space-y-2">
+                <div
+                  className="text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Live Transport Advisories
+                </div>
+                {ADVISORIES.map((adv) => (
+                  <div
+                    key={adv.id}
+                    className="rounded-2xl p-3.5"
+                    style={{
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold">
+                        {adv.severity === 'warning' ? (
+                          <AlertTriangle size={14} style={{ color: 'var(--accent-warn)' }} />
+                        ) : (
+                          <Info size={14} style={{ color: 'var(--accent-campus)' }} />
+                        )}
+                        <span>{adv.title}</span>
+                      </div>
+                      <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {adv.timeAgo}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {adv.detail}
+                    </p>
+                    {adv.routeHint && (
+                      <button
+                        type="button"
+                        onClick={() => handlePickRoute(adv.routeHint!)}
+                        className="mt-2 text-xs font-semibold underline underline-offset-4"
+                        style={{ color: 'var(--accent-live)' }}
+                      >
+                        View Route 2 on map
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Contacts */}
+              <div className="space-y-2">
+                <div
+                  className="text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  SISTec Transport Supervision
+                </div>
+                <div
+                  className="divide-y rounded-2xl"
+                  style={{
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--glass-border)',
+                    borderColor: 'var(--glass-border)',
+                  }}
+                >
+                  {HELPDESK_CONTACTS.map((c) => (
+                    <div
+                      key={c.phone}
+                      className="flex items-center justify-between gap-3 p-3.5"
+                      style={{ borderColor: 'var(--hairline)' }}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                          {c.role}
+                        </div>
+                        <div className="truncate text-xs font-semibold">{c.name}</div>
+                        <div className="truncate text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                          {c.subtitle}
+                        </div>
+                      </div>
+                      <a
+                        href={`tel:${c.phone}`}
+                        className="uber-cta st-press flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs"
+                      >
+                        <Phone size={12} />
+                        <span>Call</span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Destination Campus */}
+              <div
+                className="flex items-center justify-between gap-3 rounded-2xl p-3.5"
+                style={{
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--glass-border)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium" style={{ color: 'var(--accent-campus)' }}>
+                    Destination Campus · {CAMPUS.arrivalTime}
+                  </div>
+                  <div className="text-xs font-semibold">{CAMPUS.name}</div>
+                  <div className="truncate text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                    Gandhi Nagar, Opposite Airport, Bhopal
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openDirections(CAMPUS.lat, CAMPUS.lng)}
+                  aria-label="Open campus in Google Maps"
+                  className="liquid-pill st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                >
+                  <ExternalLink size={14} />
+                </button>
+              </div>
+
+              {/* Keyboard shortcuts hint */}
+              <div
+                className="hidden rounded-2xl p-3 text-[11px] md:block"
+                style={{
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--glass-border)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider">
+                  Keyboard Shortcuts
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>/</kbd> Search fleet</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>T</kbd> Switch theme</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>M</kbd> All MP / Bhopal</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>Esc</kbd> Back / Clear</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              key={`tab-${activeTab}-${areaFilter}`}
+              className="st-view-enter glass-scroll min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              style={{ borderColor: 'var(--hairline)' }}
+            >
+              {filteredRoutes.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-3 p-8 text-center">
+                  <div
+                    className="flex h-11 w-11 items-center justify-center rounded-2xl"
+                    style={{
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: areaFilter === 'PINNED' ? '#f59e0b' : 'var(--text-muted)',
+                    }}
+                  >
+                    {areaFilter === 'PINNED' ? <Star size={18} /> : <Bus size={18} />}
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold">
+                      {areaFilter === 'PINNED' ? 'No pinned routes yet' : 'No matching routes'}
+                    </div>
+                    <p className="max-w-[240px] text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                      {areaFilter === 'PINNED'
+                        ? 'Tap the star next to any route to pin your daily bus for one-tap access.'
+                        : 'Try clearing filters to inspect all 43 SISTec campus bus corridors.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('ROUTES');
+                      setAreaFilter('ALL');
+                    }}
+                    className="uber-cta st-press rounded-full px-4 py-1.5 text-xs"
+                  >
+                    Show all routes
+                  </button>
+                </div>
+              ) : (
+                filteredRoutes.map((route) => {
+                  const origin = route.stops[0]?.name || route.area;
+                  const pinned = favoriteIds.includes(route.id);
+                  const speed = Math.round(route.telemetry?.speed_kmh ?? 0);
+
+                  return (
+                    <div
+                      key={route.id}
+                      className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--glass-bg-hover)]"
+                      style={{ borderColor: 'var(--hairline)' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handlePickRoute(route.id)}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-150 group-hover:translate-x-0.5"
+                      >
+                        <span
+                          className="font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-transform duration-150 group-hover:scale-105"
+                          style={{
+                            background: 'var(--input-bg)',
+                            border: '1px solid var(--glass-border)',
+                          }}
+                        >
+                          R{route.shortNo}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-[13px] font-semibold">
+                              {route.area}
+                            </span>
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                route.isMoving ? 'animate-live-dot' : ''
+                              }`}
+                              style={{
+                                background: route.isMoving
+                                  ? 'var(--accent-live)'
+                                  : route.isLive
+                                  ? 'var(--accent-campus)'
+                                  : 'var(--text-muted)',
+                              }}
+                              title={route.telemetry?.status || 'Scheduled'}
+                            />
+                            {route.isMoving && speed > 0 && (
+                              <span
+                                className="font-mono-num ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular"
+                                style={{
+                                  background: 'var(--accent-live-soft)',
+                                  color: 'var(--accent-live)',
+                                }}
+                              >
+                                {speed} km/h
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                            {origin} → SISTec GN
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-[10.5px] tabular" style={{ color: 'var(--text-muted)' }}>
+                            {route.vehicle_no} · {route.stops.length} stops · {route.driver.name}
+                          </div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleFavorite(route.id)}
+                        aria-label={pinned ? 'Unpin route' : 'Pin route'}
+                        className="st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)]"
+                        style={{ color: pinned ? '#f59e0b' : 'var(--text-muted)' }}
+                      >
+                        <Star
+                          key={pinned ? 'starred' : 'unstarred'}
+                          size={15}
+                          className={pinned ? 'st-star-pop' : ''}
+                          fill={pinned ? '#f59e0b' : 'none'}
+                        />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      </div>
+    </aside>
+  );
+};

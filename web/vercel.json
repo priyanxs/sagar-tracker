@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/sagar-api/:path*",
+      "destination": "https://api.sagartracker.xyz/api/:path*"
+    },
+    {
+      "source": "/sagar-auth/:path*",
+      "destination": "https://www.sagartracker.xyz/api/auth/:path*"
+    },
+    {
+      "source": "/((?!assets|sagar-api|sagar-auth).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
