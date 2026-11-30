@@ -6,8 +6,8 @@
   --text-primary: #fafafa;
   --text-secondary: #a5a6ad;
   --text-muted: #6e7079;
-  --glass-bg: rgba(15, 17, 24, 0.88);
-  --glass-bg-elevated: rgba(23, 26, 35, 0.90);
+  --glass-bg: rgba(14, 16, 23, 0.89);
+  --glass-bg-elevated: rgba(20, 23, 32, 0.92);
   --glass-bg-hover: rgba(255, 255, 255, 0.09);
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-border-strong: rgba(255, 255, 255, 0.22);
@@ -103,8 +103,7 @@ html.light {
 /* Subtle frosted glass: blurs & masks underlying map text cleanly without bleed-through */
 .liquid-glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(30px) saturate(140%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   transition: background-color 240ms ease, border-color 220ms ease, box-shadow 260ms ease, color 200ms ease;
@@ -116,8 +115,7 @@ html.light .liquid-glass {
 
 .liquid-pill {
   background: var(--glass-bg-elevated);
-  backdrop-filter: blur(10px) saturate(130%);
-  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(135%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), 0 8px 20px rgba(0, 0, 0, 0.22);
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease;
@@ -913,8 +911,7 @@ html.light .st-progress::after {
 /* Frosted tooltip for map bus chips */
 .st-tooltip {
   background: var(--glass-bg-elevated) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(16px) !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--glass-border) !important;
   border-radius: 10px !important;
