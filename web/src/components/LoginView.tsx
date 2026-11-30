@@ -292,6 +292,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
       touchZoom: false,
     });
 
+    tileRef.current = L.tileLayer(
+      'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      {
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+        maxZoom: 18,
+      }
+    ).addTo(map);
+
     requestAnimationFrame(() => {
       map.invalidateSize({ animate: false });
       map.fitBounds(BHOPAL_BOUNDS, { padding: [24, 24], animate: false });
@@ -333,25 +341,6 @@ export const LoginView: React.FC<LoginViewProps> = ({
       tileRef.current = null;
     };
   }, []);
-
-  useEffect(() => {
-    const map = leafletMapRef.current;
-    if (!map) return;
-    if (tileRef.current) {
-      map.removeLayer(tileRef.current);
-      tileRef.current = null;
-    }
-    const isLight = theme === 'light';
-    tileRef.current = L.tileLayer(
-      isLight
-        ? 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
-      {
-        subdomains: isLight ? ['a', 'b', 'c', 'd'] : ['mt0', 'mt1', 'mt2', 'mt3'],
-        maxZoom: 18,
-      }
-    ).addTo(map);
-  }, [theme]);
 
   const triggerEnter = useCallback(
     (nextSession: UserSession) => {

@@ -360,9 +360,9 @@ input:focus-visible {
   transition: opacity 260ms ease;
 }
 
-/* Uber-style soft basemaps: light mode uses CartoDB Voyager with crisp muted tones so frosted glass pops cleanly */
+/* Uber-style soft daytime palette: muted warm/cool gray streets, gentle water, high label legibility */
 .map-mode-light .leaflet-tile-pane {
-  filter: saturate(82%) brightness(100%) contrast(102%);
+  filter: saturate(36%) brightness(102%) contrast(104%);
 }
 
 .map-mode-dark .leaflet-tile-pane {

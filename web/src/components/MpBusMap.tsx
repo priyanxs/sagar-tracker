@@ -34,12 +34,12 @@ interface MpBusMapProps {
   onZoomChange?: (zoom: number) => void;
 }
 
-// Light mode uses CartoDB Voyager (crisp Uber-style daytime road basemap);
+// Light mode uses clean Uber-style muted roadmap tiles (styled in index.css);
 // Dark & Satellite use keyless Leaflet tile endpoints styled in index.css.
 const BASEMAPS: Record<MapLayerMode, { url: string; subdomains: string[] }> = {
   LIGHT: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    subdomains: ['a', 'b', 'c', 'd'],
+    url: 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
   },
   DARK: {
     url: 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
