@@ -158,7 +158,7 @@ html:not(.light) .st-sistec-logo {
     backdrop-filter: blur(16px) saturate(165%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.22);
-    transition: transform 200ms cubic-bezier(0.22, 1.2, 0.36, 1), background-color 160ms ease, border-color 160ms ease;
+    transition: transform 140ms ease-out, background-color 160ms ease, border-color 160ms ease;
   }
 
   html.light .liquid-pill {
@@ -168,19 +168,25 @@ html:not(.light) .st-sistec-logo {
   }
 }
 
-/* Clean architectural studio backdrop for Admin Control Desk (zero neon blobs or wireframe grids) */
+/* Architectural studio backdrop for Admin Control Desk (crisp glass contrast, zero neon blobs) */
 .st-admin-bg {
-  background-color: #090c11;
+  background-color: #080c14;
   background-image:
-    radial-gradient(120% 80% at 50% -10%, rgba(148, 163, 184, 0.11) 0%, transparent 58%),
-    linear-gradient(180deg, #0b0f16 0%, #090c11 52%, #07090d 100%);
+    radial-gradient(rgba(226, 232, 240, 0.045) 1px, transparent 1px),
+    radial-gradient(95% 70% at 12% 0%, rgba(56, 108, 185, 0.14) 0%, transparent 56%),
+    radial-gradient(85% 65% at 88% 100%, rgba(148, 163, 184, 0.09) 0%, transparent 58%),
+    linear-gradient(180deg, #0b111d 0%, #090d16 55%, #06090f 100%);
+  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
 }
 
 html.light .st-admin-bg {
-  background-color: #edf1f6;
+  background-color: #e9eff6;
   background-image:
-    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.92) 0%, transparent 62%),
-    linear-gradient(180deg, #f3f6fa 0%, #eaeff5 56%, #e3e9f1 100%);
+    radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    radial-gradient(95% 70% at 15% 0%, rgba(255, 255, 255, 0.95) 0%, transparent 58%),
+    radial-gradient(80% 60% at 88% 100%, rgba(59, 130, 246, 0.07) 0%, transparent 58%),
+    linear-gradient(180deg, #f3f6fb 0%, #e8eff7 56%, #dfe8f2 100%);
+  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
 }
 
 /* Progressive top edge frost strip behind floating HUD controls */
@@ -208,11 +214,10 @@ html.light .st-top-frost {
 .liquid-pill:hover {
   background: var(--glass-bg-hover);
   border-color: var(--glass-border-strong);
-  transform: translateY(-1px);
 }
 
 .liquid-pill:active {
-  transform: scale(0.965);
+  transform: scale(0.985);
 }
 
 .uber-cta {
@@ -220,16 +225,15 @@ html.light .st-top-frost {
   color: var(--cta-fg);
   border: none;
   font-weight: 600;
-  transition: transform 240ms cubic-bezier(0.22, 1.25, 0.36, 1), background-color 180ms ease, box-shadow 220ms ease, opacity 160ms ease;
+  transition: transform 140ms ease-out, background-color 160ms ease, box-shadow 180ms ease, opacity 160ms ease;
 }
 
 .uber-cta:hover:not(:disabled) {
   background: var(--cta-hover);
-  transform: translateY(-1px);
 }
 
 .uber-cta:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 .uber-cta:disabled {
@@ -325,7 +329,7 @@ input:focus-visible {
 }
 
 .map-mode-dark .leaflet-tile-pane {
-  filter: invert(93%) hue-rotate(180deg) saturate(22%) brightness(96%) contrast(90%);
+  filter: invert(92%) hue-rotate(180deg) saturate(28%) brightness(102%) contrast(92%);
 }
 
 /* Map markers */
@@ -398,11 +402,11 @@ input:focus-visible {
   transform: translate(-50%, -50%);
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 240ms cubic-bezier(0.22, 1.3, 0.36, 1), background-color 180ms ease, border-color 180ms ease, box-shadow 220ms ease;
+  transition: transform 160ms ease-out, background-color 160ms ease, border-color 160ms ease, box-shadow 180ms ease;
 }
 
 .st-bus-chip:hover {
-  transform: translate(-50%, -50%) scale(1.1);
+  transform: translate(-50%, -50%) scale(1.04);
   border-color: rgba(255, 255, 255, 0.45);
 }
 
@@ -443,11 +447,11 @@ input:focus-visible {
   transform: translate(-50%, -50%);
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 240ms cubic-bezier(0.22, 1.3, 0.36, 1), border-color 180ms ease;
+  transition: transform 160ms ease-out, border-color 160ms ease;
 }
 
 .st-mp-city:hover {
-  transform: translate(-50%, -50%) scale(1.06);
+  transform: translate(-50%, -50%) scale(1.03);
   border-color: rgba(255, 255, 255, 0.36);
 }
 
@@ -513,13 +517,13 @@ input:focus-visible {
   animation: pulseDot 1.8s ease-in-out infinite;
 }
 
-/* Anything the hand can throw gets weight: a quick spring on press */
+/* Subtle tactile press feedback without bouncy jiggle */
 .st-press {
-  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: transform 120ms ease-out;
 }
 
 .st-press:active:not(:disabled) {
-  transform: scale(0.972);
+  transform: scale(0.985);
 }
 
 /* ---- Sign-in backdrop --------------------------------------------------- */
@@ -528,7 +532,7 @@ input:focus-visible {
 .st-login-map {
   filter: blur(2px) saturate(75%);
   opacity: 0.72;
-  transition: opacity 420ms ease, filter 420ms ease;
+  transition: opacity 320ms ease, filter 320ms ease;
 }
 
 html.light .st-login-map {
@@ -543,7 +547,7 @@ html.light .st-login-map {
     rgba(9, 11, 16, 0.62) 65%,
     rgba(9, 11, 16, 0.86) 100%
   );
-  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html.light .st-login-veil {
@@ -590,7 +594,7 @@ html.light .st-backdrop-bus {
 @keyframes stRise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -600,33 +604,32 @@ html.light .st-backdrop-bus {
 
 .st-rise {
   opacity: 0;
-  animation: stRise 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: stRise 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes stCardIn {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .st-card-in {
-  animation: stCardIn 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: stCardIn 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-/* Springy checkmark pop */
+/* Crisp checkmark confirmation */
 @keyframes stCheckPop {
-  0% { transform: scale(0.6); opacity: 0; }
-  65% { transform: scale(1.16); opacity: 1; }
+  0% { transform: scale(0.8); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
 
 .st-check-pop {
-  animation: stCheckPop 220ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: stCheckPop 150ms ease-out forwards;
 }
 
 /* Button pressed → label swaps to a moving progress bar */
@@ -654,14 +657,13 @@ html.light .st-progress::after {
 
 @keyframes stShake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); }
-  40% { transform: translateX(4px); }
-  60% { transform: translateX(-3px); }
-  80% { transform: translateX(2px); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(3px); }
+  80% { transform: translateX(-2px); }
 }
 
 .st-shake {
-  animation: stShake 300ms ease-in-out;
+  animation: stShake 240ms ease-in-out;
 }
 
 /* ---- Login → Map Zoom Transition --------------------------------------- */
@@ -678,16 +680,16 @@ html.light .st-progress::after {
 @keyframes stCardZoomOut {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
   to {
     opacity: 0;
-    transform: translateY(-10px) scale(1.04);
+    transform: translateY(-6px);
   }
 }
 
 .st-card-zoom-out {
-  animation: stCardZoomOut 320ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
+  animation: stCardZoomOut 240ms ease-out forwards;
   pointer-events: none;
 }
 
@@ -696,22 +698,22 @@ html.light .st-progress::after {
 @keyframes stHudTop {
   from {
     opacity: 0;
-    transform: translateY(-16px) scale(0.97);
+    transform: translateY(-10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .st-hud-top {
-  animation: stHudTop 480ms cubic-bezier(0.2, 1.14, 0.34, 1) 40ms backwards;
+  animation: stHudTop 280ms cubic-bezier(0.16, 1, 0.3, 1) 20ms backwards;
 }
 
 @keyframes stHudSheetDesktop {
   from {
     opacity: 0;
-    translate: -30px 0;
+    translate: -16px 0;
   }
   to {
     opacity: 1;
@@ -722,7 +724,7 @@ html.light .st-progress::after {
 @keyframes stHudSheetMobile {
   from {
     opacity: 0;
-    translate: 0 28px;
+    translate: 0 18px;
   }
   to {
     opacity: 1;
@@ -731,19 +733,19 @@ html.light .st-progress::after {
 }
 
 .st-hud-sheet {
-  animation: stHudSheetMobile 480ms cubic-bezier(0.2, 1.12, 0.34, 1) 90ms backwards;
+  animation: stHudSheetMobile 280ms cubic-bezier(0.16, 1, 0.3, 1) 40ms backwards;
 }
 
 @media (min-width: 768px) {
   .st-hud-sheet {
-    animation: stHudSheetDesktop 520ms cubic-bezier(0.2, 1.12, 0.34, 1) 90ms backwards;
+    animation: stHudSheetDesktop 300ms cubic-bezier(0.16, 1, 0.3, 1) 40ms backwards;
   }
 }
 
 @keyframes stHudControls {
   from {
     opacity: 0;
-    translate: 24px 0;
+    translate: 14px 0;
   }
   to {
     opacity: 1;
@@ -752,13 +754,13 @@ html.light .st-progress::after {
 }
 
 .st-hud-controls {
-  animation: stHudControls 500ms cubic-bezier(0.2, 1.12, 0.34, 1) 140ms backwards;
+  animation: stHudControls 280ms cubic-bezier(0.16, 1, 0.3, 1) 60ms backwards;
 }
 
 @keyframes stPopIn {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.96);
+    transform: translateY(-4px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -768,13 +770,13 @@ html.light .st-progress::after {
 
 .st-pop-in {
   transform-origin: top center;
-  animation: stPopIn 220ms cubic-bezier(0.22, 1.24, 0.36, 1) backwards;
+  animation: stPopIn 160ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes stViewEnter {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -783,31 +785,29 @@ html.light .st-progress::after {
 }
 
 .st-view-enter {
-  animation: stViewEnter 240ms cubic-bezier(0.18, 1.08, 0.34, 1) backwards;
+  animation: stViewEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-/* Bus chips pop in on the map using independent CSS scale */
+/* Bus chips fade in cleanly on map */
 @keyframes stChipIn {
   from {
     opacity: 0;
-    scale: 0.78;
   }
   to {
     opacity: 1;
-    scale: 1;
   }
 }
 
 .st-bus-chip {
-  animation: stChipIn 280ms cubic-bezier(0.34, 1.35, 0.64, 1) both;
+  animation: stChipIn 200ms ease-out both;
 }
 
 @keyframes stMovingRing {
   0% {
-    box-shadow: 0 0 0 0 rgba(6, 193, 103, 0.65);
+    box-shadow: 0 0 0 0 rgba(6, 193, 103, 0.55);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(6, 193, 103, 0);
+    box-shadow: 0 0 0 5px rgba(6, 193, 103, 0);
   }
   100% {
     box-shadow: 0 0 0 0 rgba(6, 193, 103, 0);
@@ -818,17 +818,8 @@ html.light .st-progress::after {
   animation: stMovingRing 2s ease-out infinite;
 }
 
-@keyframes stSelectedHalo {
-  0%, 100% {
-    box-shadow: 0 0 0 4px rgba(6, 193, 103, 0.28), 0 8px 24px rgba(0, 0, 0, 0.45);
-  }
-  50% {
-    box-shadow: 0 0 0 7px rgba(6, 193, 103, 0.14), 0 10px 28px rgba(0, 0, 0, 0.52);
-  }
-}
-
 .st-bus-chip.is-selected {
-  animation: stSelectedHalo 2.2s ease-in-out infinite;
+  box-shadow: 0 0 0 4px rgba(6, 193, 103, 0.25), 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 /* Flowing dashed pulse along selected road-snapped route polyline */
@@ -845,7 +836,7 @@ html.light .st-progress::after {
 @keyframes stNodePop {
   from {
     opacity: 0;
-    scale: 0.4;
+    scale: 0.8;
   }
   to {
     opacity: 1;
@@ -854,27 +845,26 @@ html.light .st-progress::after {
 }
 
 .st-stop-node {
-  animation: stNodePop 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
-  transition: scale 160ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 180ms ease;
+  animation: stNodePop 160ms ease-out both;
+  transition: scale 140ms ease-out, box-shadow 160ms ease;
 }
 
 .st-stop-node:hover {
-  scale: 1.25;
+  scale: 1.12;
 }
 
 @keyframes stStarPop {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.32) rotate(-10deg); }
-  100% { transform: scale(1) rotate(0deg); }
+  0% { transform: scale(0.9); }
+  100% { transform: scale(1); }
 }
 
 .st-star-pop {
-  animation: stStarPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: stStarPop 160ms ease-out;
 }
 
 @keyframes stMapEnter {
   from {
-    opacity: 0.25;
+    opacity: 0.45;
   }
   to {
     opacity: 1;
@@ -882,22 +872,22 @@ html.light .st-progress::after {
 }
 
 .st-map-enter {
-  animation: stMapEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stMapEnter 260ms ease-out both;
 }
 
 @keyframes stToastIn {
   from {
     opacity: 0;
-    transform: translate(-50%, 14px) scale(0.95);
+    transform: translate(-50%, 8px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+    transform: translate(-50%, 0);
   }
 }
 
 .st-toast-in {
-  animation: stToastIn 260ms cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+  animation: stToastIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Frosted tooltip for map bus chips */
@@ -923,17 +913,14 @@ html.light .st-progress::after {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transform: translateY(-4px);
   transition:
-    grid-template-rows 260ms cubic-bezier(0.2, 1.12, 0.34, 1),
-    opacity 200ms ease,
-    transform 240ms cubic-bezier(0.2, 1.12, 0.34, 1);
+    grid-template-rows 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease;
 }
 
 .st-collapse-grid.is-open {
   grid-template-rows: 1fr;
   opacity: 1;
-  transform: translateY(0);
 }
 
 .st-collapse-inner {

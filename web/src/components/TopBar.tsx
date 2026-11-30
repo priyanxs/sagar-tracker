@@ -349,7 +349,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               transform: `translateX(${
                 activeRegion === 'MP' ? 0 : activeRegion === 'CAMPUS' ? 200 : 100
               }%)`,
-              transition: 'transform 320ms cubic-bezier(0.22, 1.15, 0.36, 1)',
+              transition: 'transform 260ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           />
           {(
@@ -434,7 +434,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="liquid-glass st-press flex h-10 w-10 items-center justify-center rounded-full hover:scale-105 sm:h-11 sm:w-11"
+          className="liquid-glass st-press flex h-10 w-10 items-center justify-center rounded-full sm:h-11 sm:w-11"
         >
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>

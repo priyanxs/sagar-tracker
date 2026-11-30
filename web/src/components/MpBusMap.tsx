@@ -29,6 +29,7 @@ interface MpBusMapProps {
   focusCoordSignal: { lat: number; lng: number; zoom: number; seq: number } | null;
   userPosition: { lat: number; lng: number } | null;
   introZoom?: boolean;
+  hudPadding?: boolean;
   onSelectRoute: (routeId: string) => void;
   onSelectStop: (stop: BusStop) => void;
   onZoomChange?: (zoom: number) => void;
@@ -64,6 +65,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   focusCoordSignal,
   userPosition,
   introZoom = false,
+  hudPadding = true,
   onSelectRoute,
   onSelectStop,
   onZoomChange,
@@ -82,6 +84,8 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   const userLayerRef = useRef<L.LayerGroup | null>(null);
   const hasRenderedFleetRef = useRef(false);
   const introZoomRef = useRef(introZoom);
+  const hudPaddingRef = useRef(hudPadding);
+  hudPaddingRef.current = hudPadding;
   const fittedRouteKeyRef = useRef<string | null>(null);
   const animatedRouteIdRef = useRef<string | null>(null);
   const lastFocusAtRef = useRef<number>(0);
@@ -95,15 +99,16 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
 
   // Initialize Leaflet map once
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    const containerEl = containerRef.current;
+    if (!containerEl || mapRef.current) return;
 
     const shouldZoomIn =
       introZoomRef.current &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const map = L.map(containerRef.current, {
+    const map = L.map(containerEl, {
       center: [23.285, 77.38],
-      zoom: shouldZoomIn ? 10.8 : 12,
+      zoom: shouldZoomIn ? 11.4 : 12,
       minZoom: 5,
       maxZoom: 19,
       zoomControl: false,
@@ -116,7 +121,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       requestAnimationFrame(() => {
         if (mapRef.current !== map) return;
         map.flyTo([23.285, 77.38], 12, {
-          duration: 0.75,
+          duration: 0.45,
           easeLinearity: 0.25,
         });
       });
@@ -175,7 +180,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     }).addTo(mpLayer);
 
     campusMarker.on('click', () => {
-      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.65 });
+      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.55 });
     });
 
     // Notify zoom changes without highlighting MP districts/cities over the basemap
@@ -187,6 +192,15 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     map.on('zoomend', syncZoomState);
     syncZoomState();
 
+    // Keep Leaflet viewport aligned when embedded panels/mobile viewports resize
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      ro.observe(containerEl);
+    }
+
     mapRef.current = map;
     mpLayerRef.current = mpLayer;
     mpHubLayerRef.current = mpHubLayer;
@@ -195,6 +209,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     userLayerRef.current = userLayer;
 
     return () => {
+      ro?.disconnect();
       map.off('zoomend', syncZoomState);
       fleetMarkersRef.current.clear();
       hasRenderedFleetRef.current = false;
@@ -205,7 +220,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     };
   }, []);
 
-  // Switch basemap (Light = CartoDB Voyager / Dark / Satellite)
+  // Switch basemap (Light = Uber muted roadmap / Dark / Satellite)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -217,9 +232,9 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     const nextTiles = L.tileLayer(cfg.url, {
       subdomains: cfg.subdomains,
       maxZoom: 20,
-      updateWhenIdle: true,
-      updateWhenZooming: false,
-      keepBuffer: 1,
+      updateWhenIdle: false,
+      updateWhenZooming: true,
+      keepBuffer: 2,
       className: 'st-basemap-tiles',
     }).addTo(map);
     tileLayerRef.current = nextTiles;
@@ -258,20 +273,31 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     if (!map || regionSignal.seq === 0) return;
 
     const isDesktop = window.innerWidth >= 768;
+    const padTopLeft: [number, number] = hudPaddingRef.current
+      ? isDesktop
+        ? [425, 86]
+        : [24, 76]
+      : [24, 48];
+    const padBottomRight: [number, number] = hudPaddingRef.current
+      ? isDesktop
+        ? [54, 36]
+        : [24, 240]
+      : [24, 24];
+
     if (regionSignal.mode === 'MP') {
       map.flyToBounds(MP_BOUNDS, {
-        paddingTopLeft: isDesktop ? [425, 86] : [24, 76],
-        paddingBottomRight: isDesktop ? [54, 36] : [24, 240],
-        duration: 0.75,
+        paddingTopLeft: padTopLeft,
+        paddingBottomRight: padBottomRight,
+        duration: 0.6,
       });
     } else if (regionSignal.mode === 'BHOPAL') {
       map.flyToBounds(BHOPAL_BOUNDS, {
-        paddingTopLeft: isDesktop ? [425, 86] : [24, 76],
-        paddingBottomRight: isDesktop ? [54, 36] : [24, 240],
-        duration: 0.7,
+        paddingTopLeft: padTopLeft,
+        paddingBottomRight: padBottomRight,
+        duration: 0.55,
       });
     } else {
-      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.65 });
+      map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.55 });
     }
   }, [regionSignal]);
 
@@ -376,13 +402,21 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       if (boundsCoords.length > 1) {
         const isDesktop = window.innerWidth >= 768;
         map.flyToBounds(boundsCoords, {
-          paddingTopLeft: isDesktop ? [430, 96] : [28, 76],
-          paddingBottomRight: isDesktop ? [72, 48] : [28, 250],
+          paddingTopLeft: hudPaddingRef.current
+            ? isDesktop
+              ? [430, 96]
+              : [28, 76]
+            : [28, 48],
+          paddingBottomRight: hudPaddingRef.current
+            ? isDesktop
+              ? [72, 48]
+              : [28, 250]
+            : [28, 28],
           maxZoom: 14,
-          duration: 0.68,
+          duration: 0.55,
         });
       } else if (activeRoute.telemetry) {
-        map.flyTo([activeRoute.telemetry.lat, activeRoute.telemetry.lng], 14, { duration: 0.68 });
+        map.flyTo([activeRoute.telemetry.lat, activeRoute.telemetry.lng], 14, { duration: 0.55 });
       }
     }
   }, [selectedRoute?.id, selectedRoute?.stops, selectedStop, routeGeometry, theme]);

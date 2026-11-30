@@ -10,7 +10,6 @@ import {
   Copy,
   Crosshair,
   ExternalLink,
-  GripHorizontal,
   Info,
   MapPin,
   Navigation,
@@ -21,7 +20,6 @@ import {
   Share2,
   Star,
 } from 'lucide-react';
-import { useDraggable } from '../hooks/useDraggable';
 import {
   ADVISORIES,
   CAMPUS,
@@ -144,14 +142,6 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
   useEffect(() => {
     setCopiedVehicle(false);
   }, [selectedRoute?.id]);
-
-  // The routes panel can be parked anywhere over the map (desktop only)
-  const { panelRef, handleProps, panelStyle, isMoved, reset } = useDraggable('routes', isDesktop);
-
-  const attachSheetRef = (node: HTMLElement | null) => {
-    sheetDomRef.current = node;
-    panelRef(node);
-  };
 
   const filteredRoutes = useMemo(() => {
     let list = routes;
@@ -579,13 +569,13 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
       ? { transition: 'none', willChange: 'height' }
       : {
           transition:
-            'height 320ms cubic-bezier(0.2, 1.12, 0.34, 1), top 320ms cubic-bezier(0.2, 1.12, 0.34, 1)',
+            'height 260ms cubic-bezier(0.16, 1, 0.3, 1), top 260ms cubic-bezier(0.16, 1, 0.3, 1)',
         }
-    : panelStyle;
+    : undefined;
 
   return (
     <aside
-      ref={attachSheetRef}
+      ref={sheetDomRef}
       style={combinedAsideStyle}
       onClickCapture={(e) => {
         if (!isDesktop && suppressClickRef.current) {
@@ -597,31 +587,6 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
       aria-label="Transit routes and trip details"
       className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${mobileFrameClass}`}
     >
-      {/* Desktop grab bar — park the panel wherever it suits the rider */}
-      <div
-        {...handleProps}
-        title="Drag to move · double-click to snap back"
-        className="hidden select-none items-center gap-2 px-4 pt-3 pb-0.5 md:flex"
-      >
-        <GripHorizontal size={14} style={{ color: 'var(--text-muted)' }} />
-        <span
-          className="text-[10px] font-semibold uppercase tracking-[0.12em]"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          Routes
-        </span>
-        {isMoved && (
-          <button
-            type="button"
-            onClick={reset}
-            className="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors hover:bg-[var(--glass-bg-hover)]"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Snap back
-          </button>
-        )}
-      </div>
-
       {/* Mobile sheet real-time finger-tracking glide handle */}
       <div
         onPointerDown={onMobileHandlePointerDown}
@@ -1266,7 +1231,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   transform: `translateX(${
                     (['ROUTES', 'LIVE', 'HELPDESK'] as SheetTab[]).indexOf(activeTab) * 100
                   }%)`,
-                  transition: 'transform 260ms cubic-bezier(0.22, 1.12, 0.36, 1)',
+                  transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
                 }}
               />
               {(
@@ -1339,12 +1304,11 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                         key={f.id}
                         type="button"
                         onClick={() => setAreaFilter(f.id)}
-                        className="st-press shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium transition-all duration-200 md:px-2.5 md:py-1"
+                        className="st-press shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors duration-150 md:px-2.5 md:py-1"
                         style={{
                           background: active ? 'var(--cta-bg)' : 'var(--input-bg)',
                           color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
                           border: `1px solid ${active ? 'transparent' : 'var(--glass-border)'}`,
-                          transform: active ? 'scale(1.03)' : 'scale(1)',
                         }}
                       >
                         {f.label}
@@ -1475,26 +1439,6 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   <ExternalLink size={14} />
                 </button>
               </div>
-
-              {/* Keyboard shortcuts hint */}
-              <div
-                className="hidden rounded-2xl p-3 text-[11px] md:block"
-                style={{
-                  background: 'var(--input-bg)',
-                  border: '1px solid var(--glass-border)',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider">
-                  Keyboard Shortcuts
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>/</kbd> Search fleet</span>
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>T</kbd> Switch theme</span>
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>M</kbd> All MP / Bhopal</span>
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>Esc</kbd> Back / Clear</span>
-                </div>
-              </div>
             </div>
           ) : (
             <div
@@ -1544,16 +1488,16 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   return (
                     <div
                       key={route.id}
-                      className="group flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-[var(--glass-bg-hover)] md:gap-3 md:px-4 md:py-3"
+                      className="flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-[var(--glass-bg-hover)] md:gap-3 md:px-4 md:py-3"
                       style={{ borderColor: 'var(--hairline)' }}
                     >
                       <button
                         type="button"
                         onClick={() => handlePickRoute(route.id)}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left transition-transform duration-200 ease-[cubic-bezier(0.22,1.2,0.36,1)] group-hover:translate-x-1 md:gap-3"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left md:gap-3"
                       >
                         <span
-                          className="font-mono-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11.5px] font-bold transition-transform duration-150 group-hover:scale-105 md:h-10 md:w-10 md:text-xs"
+                          className="font-mono-num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11.5px] font-bold md:h-10 md:w-10 md:text-xs"
                           style={{
                             background: 'var(--input-bg)',
                             border: '1px solid var(--glass-border)',

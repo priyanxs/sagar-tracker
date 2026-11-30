@@ -2,13 +2,11 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import {
   Bus,
   Globe,
-  GripHorizontal,
   LocateFixed,
   Minus,
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import { useDraggable } from './hooks/useDraggable';
 import { LoginView } from './components/LoginView';
 import { MpBusMap } from './components/MpBusMap';
 import { TopBar } from './components/TopBar';
@@ -171,9 +169,6 @@ export const App: React.FC = () => {
   const [userPosition, setUserPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [justSignedIn, setJustSignedIn] = useState(false);
   const [mobileSheetMode, setMobileSheetMode] = useState<MobileSheetMode>('half');
-  const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
-  );
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -205,16 +200,6 @@ export const App: React.FC = () => {
       ? 'Sagar Tracker — Admin Control Desk'
       : 'Sagar Tracker — SISTec Live Bus Map';
   }, [isAdminRoute]);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const sync = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  // Desktop map controls can be parked anywhere; kept anchored on mobile to avoid accidental drags
-  const mapControls = useDraggable('map-controls', isDesktop);
 
   const showToast = useCallback((message: string, tone: 'live' | 'info' = 'info') => {
     if (toastTimerRef.current) {
@@ -863,8 +848,6 @@ export const App: React.FC = () => {
 
       {/* Right Floating Liquid Glass Map Controls */}
       <div
-        ref={mapControls.panelRef}
-        style={mapControls.panelStyle}
         className={`st-hud-controls fixed right-2.5 z-20 flex flex-col items-end gap-1.5 transition-all duration-200 sm:right-4 sm:gap-2 md:bottom-5 ${
           mobileSheetMode === 'full'
             ? 'pointer-events-none bottom-[46vh] translate-y-2 !opacity-0 md:pointer-events-auto md:translate-y-0 md:!opacity-100'
@@ -873,14 +856,6 @@ export const App: React.FC = () => {
             : 'bottom-[calc(clamp(250px,43dvh,380px)+10px)]'
         }`}
       >
-        <div
-          {...mapControls.handleProps}
-          title="Drag to move these controls · double-click to snap back"
-          className="liquid-glass hidden h-5 w-11 items-center justify-center rounded-full md:flex"
-        >
-          <GripHorizontal size={12} style={{ color: 'var(--text-muted)' }} />
-        </div>
-
         {/* Quick Whole-MP toggle button */}
         <button
           type="button"

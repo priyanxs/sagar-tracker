@@ -222,6 +222,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
     let cancelled = false;
+    setRouteGeometry(null);
     void fetchRouteGeometry(selectedRouteId).then((geom) => {
       if (!cancelled) setRouteGeometry(geom);
     });
@@ -420,20 +421,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     },
     [routes, selectedRouteId]
   );
-
-  const handleExportRoutesJson = () => {
-    const blob = new Blob(
-      [JSON.stringify({ count: rawRoutes.length, status: 'ok', routes: rawRoutes }, null, 2)],
-      { type: 'application/json' }
-    );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sagartracker-routes-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onShowToast(`Exported ${rawRoutes.length} routes JSON`, 'live');
-  };
 
   const handleExportTelemetryCsv = () => {
     const headers = [
@@ -1069,6 +1056,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     zoomSignal={{ delta: 0, seq: 0 }}
                     focusCoordSignal={focusCoordSignal}
                     userPosition={null}
+                    hudPadding={false}
                     onSelectRoute={(id) => {
                       setSelectedRouteId(id);
                       setSelectedStop(null);
@@ -1442,14 +1430,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   >
                     <Download size={13} />
                     <span>Export Excel</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportRoutesJson}
-                    className="liquid-pill st-press hidden items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold sm:flex"
-                  >
-                    <Download size={13} />
-                    <span>JSON</span>
                   </button>
                   <button
                     type="button"
