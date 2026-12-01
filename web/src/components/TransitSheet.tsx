@@ -306,7 +306,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
     setDragAbovePeek(false);
 
     const snaps = getMobileSnapHeights();
-    const projectedH = currentH - velocityY * 150;
+    const projectedH = currentH - velocityY * 100;
     const candidates: { mode: MobileSheetMode; h: number }[] = [
       { mode: 'peek', h: snaps.peek },
       { mode: 'half', h: snaps.half },
@@ -322,7 +322,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
       }
     }
     // Decisive quick flicks advance at least one step in the flick direction
-    if (Math.abs(velocityY) > 0.45 && best.mode === startMode) {
+    if (Math.abs(velocityY) > 0.55 && best.mode === startMode) {
       if (velocityY < 0) {
         best = startMode === 'peek' ? candidates[1] : candidates[2];
       } else {

@@ -169,7 +169,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
   };
 
   return (
-    <div className="glass-scroll relative flex h-full w-full items-start justify-center overflow-x-hidden overflow-y-auto px-3.5 pt-14 pb-6 sm:items-center sm:p-6">
+    <div className="admin-console glass-scroll relative flex h-full w-full items-start justify-center overflow-x-hidden overflow-y-auto px-3.5 pt-14 pb-6 sm:items-center sm:p-6">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
         <div
           className={`st-login-map absolute inset-0 ${

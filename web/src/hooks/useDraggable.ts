@@ -18,26 +18,26 @@ const STORAGE_PREFIX = 'sagar_tracker_panel_';
 const MIN_VISIBLE = 96;
 
 /* Restrained motion constants: smooth glide with calm settle, minimal bounce. */
-const FRICTION = 0.90;
-const EDGE_STIFFNESS = 0.14;
-const EDGE_DAMPING = 0.65;
+const FRICTION = 0.86;
+const EDGE_STIFFNESS = 0.11;
+const EDGE_DAMPING = 0.55;
 const REST_SPEED = 0.03;
-const OVERSHOOT = 0.18;
-const MAX_FLICK = 28;
+const OVERSHOOT = 0.08;
+const MAX_FLICK = 12;
 /** Velocity is measured over this window, so one stuttered frame can't skew it. */
 const VELOCITY_WINDOW_MS = 75;
 
 /* Subtle micro-lean that settles quickly without bouncy wobble. */
-const JIGGLE_FOLLOW = 0.16;
-const JIGGLE_STIFFNESS = 0.24;
-const JIGGLE_DAMPING = 0.60;
-const JIGGLE_KICK = 0.14;
-const JIGGLE_MAX = 10;
-const JELLY_DEFORM = 0.0007;
-const TILT_PER_PX = 0.015;
+const JIGGLE_FOLLOW = 0.08;
+const JIGGLE_STIFFNESS = 0.18;
+const JIGGLE_DAMPING = 0.52;
+const JIGGLE_KICK = 0.04;
+const JIGGLE_MAX = 4;
+const JELLY_DEFORM = 0.00025;
+const TILT_PER_PX = 0.006;
 /* Snap-home glides cleanly back without heavy bounce. */
-const HOME_STIFFNESS = 0.16;
-const HOME_DAMPING = 0.66;
+const HOME_STIFFNESS = 0.09;
+const HOME_DAMPING = 0.55;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
@@ -104,7 +104,7 @@ export function useDraggable(key: string, enabled = true) {
       return;
     }
 
-    const lift = dragging ? 1.004 : 1;
+    const lift = dragging ? 1.0015 : 1;
     // Subtle lean and stretch along axis of travel without excessive bounce.
     const sx = clamp(1 + (Math.abs(jig.x) - Math.abs(jig.y)) * JELLY_DEFORM, 0.988, 1.012) * lift;
     const sy = clamp(1 + (Math.abs(jig.y) - Math.abs(jig.x)) * JELLY_DEFORM, 0.988, 1.012) * lift;
@@ -160,8 +160,7 @@ export function useDraggable(key: string, enabled = true) {
       persist({ x: 0, y: 0 });
       return;
     }
-    // Ride home on an underdamped spring, leaning into the travel,
-    // so the panel overshoots a touch and settles with a wobble.
+    // Ease back to the origin with a restrained spring.
     const vel = { x: 0, y: 0 };
     const step = () => {
       const pos = offsetRef.current;
@@ -238,8 +237,7 @@ export function useDraggable(key: string, enabled = true) {
         }
       }
 
-      // The jelly spring: deformation left over from the drag oscillates
-      // back to rest, so a released panel visibly wobbles into shape.
+      // Small deformation left by the drag settles alongside the panel.
       const jig = jiggleRef.current;
       jig.vx = (jig.vx - jig.x * JIGGLE_STIFFNESS) * JIGGLE_DAMPING;
       jig.vy = (jig.vy - jig.y * JIGGLE_STIFFNESS) * JIGGLE_DAMPING;
@@ -272,7 +270,7 @@ export function useDraggable(key: string, enabled = true) {
 
   const onPointerDown = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
-      if (!enabled || event.button !== 0) return;
+      if (!enabled || event.button !== 0 || draggingRef.current) return;
       stopAnimation();
       velocityRef.current = { x: 0, y: 0 };
       reduceMotionRef.current = prefersReducedMotion();
@@ -336,15 +334,20 @@ export function useDraggable(key: string, enabled = true) {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     setIsDragging(false);
+    if (reduceMotionRef.current) {
+      velocityRef.current = { x: 0, y: 0 };
+      jiggleRef.current = { x: 0, y: 0, vx: 0, vy: 0 };
+      paint(false);
+      persist(offsetRef.current);
+      return;
+    }
     // A flick leaves the jelly with momentum of its own, so the wobble
     // starts from the throw instead of appearing from nowhere.
-    if (!reduceMotionRef.current) {
-      const jig = jiggleRef.current;
-      jig.vx += clamp(velocityRef.current.x * JIGGLE_KICK, -JIGGLE_MAX, JIGGLE_MAX);
-      jig.vy += clamp(velocityRef.current.y * JIGGLE_KICK, -JIGGLE_MAX, JIGGLE_MAX);
-    }
+    const jig = jiggleRef.current;
+    jig.vx += clamp(velocityRef.current.x * JIGGLE_KICK, -JIGGLE_MAX, JIGGLE_MAX);
+    jig.vy += clamp(velocityRef.current.y * JIGGLE_KICK, -JIGGLE_MAX, JIGGLE_MAX);
     glide();
-  }, [glide]);
+  }, [glide, paint, persist]);
 
   const endDrag = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {

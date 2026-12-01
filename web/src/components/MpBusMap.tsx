@@ -286,7 +286,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
   const selectedRouteRef = useRef(selectedRoute);
   selectedRouteRef.current = selectedRoute;
 
-  // Render selected route polyline & stops
+  // Render selected route stops without connecting them with route lines.
   useEffect(() => {
     const map = mapRef.current;
     const layer = routeLayerRef.current;
@@ -305,20 +305,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       routeGeometry && routeGeometry.polyline && routeGeometry.polyline.length > 1
     );
     const polyPoints = hasRoadGeometry ? routeGeometry!.polyline : stopPoints;
-
-    if (polyPoints.length > 1) {
-      const lineColor = activeRoute.isOffDuty
-        ? '#64748b'
-        : theme === 'light'
-        ? '#1e40af'
-        : '#60a5fa';
-      L.polyline(polyPoints, {
-        color: lineColor,
-        weight: 3.5,
-        opacity: activeRoute.isOffDuty ? 0.55 : 0.82,
-        dashArray: activeRoute.isOffDuty ? '6 6' : undefined,
-      }).addTo(layer);
-    }
 
     const animateNodes = animatedRouteIdRef.current !== activeRoute.id;
     animatedRouteIdRef.current = activeRoute.id;
