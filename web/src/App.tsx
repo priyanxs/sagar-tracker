@@ -1,14 +1,11 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bus,
-  Globe,
-  GripHorizontal,
   LocateFixed,
   Minus,
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import { useDraggable } from './hooks/useDraggable';
 import { LoginView } from './components/LoginView';
 import { MpBusMap } from './components/MpBusMap';
 import { TopBar } from './components/TopBar';
@@ -44,7 +41,6 @@ import type {
   HelpdeskContact,
   MapLayerMode,
   MapRegionMode,
-  MpCityHub,
   RouteGeometry,
   RouteWithTelemetry,
   ThemeMode,
@@ -171,9 +167,6 @@ export const App: React.FC = () => {
   const [userPosition, setUserPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [justSignedIn, setJustSignedIn] = useState(false);
   const [mobileSheetMode, setMobileSheetMode] = useState<MobileSheetMode>('half');
-  const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
-  );
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -205,16 +198,6 @@ export const App: React.FC = () => {
       ? 'Sagar Tracker — Admin Control Desk'
       : 'Sagar Tracker — SISTec Live Bus Map';
   }, [isAdminRoute]);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const sync = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  // Desktop map controls can be parked anywhere; kept anchored on mobile to avoid accidental drags
-  const mapControls = useDraggable('map-controls', isDesktop);
 
   const showToast = useCallback((message: string, tone: 'live' | 'info' = 'info') => {
     if (toastTimerRef.current) {
@@ -512,6 +495,33 @@ export const App: React.FC = () => {
     [adminOverrides, serverRawRoutes, showToast]
   );
 
+  const handleSetRoutesDuty = useCallback(
+    (routeIds: string[], onDuty: boolean) => {
+      if (routeIds.length === 0) return;
+      const base = adminOverrides.routes ?? serverRawRoutes;
+      const targets = new Set(routeIds);
+      const nextRoutes = base.map((r) =>
+        targets.has(r.id) ? { ...r, on_duty: onDuty } : r
+      );
+      setAdminOverrides(saveAdminOverrides({ ...adminOverrides, routes: nextRoutes }));
+      if (routeIds.length === 1) {
+        const target = base.find((r) => r.id === routeIds[0]);
+        showToast(
+          `${target?.route_no ?? routeIds[0]} marked ${
+            onDuty ? 'Running (On Duty)' : 'Not Running (Off Duty)'
+          }`,
+          onDuty ? 'live' : 'info'
+        );
+      } else {
+        showToast(
+          `Marked ${routeIds.length} buses ${onDuty ? 'Running' : 'Not Running (Off Duty)'}`,
+          onDuty ? 'live' : 'info'
+        );
+      }
+    },
+    [adminOverrides, serverRawRoutes, showToast]
+  );
+
   const handleSaveAdvisories = useCallback(
     (next: TransitAdvisory[]) => {
       setAdminOverrides(saveAdminOverrides({ ...adminOverrides, advisories: next }));
@@ -561,21 +571,6 @@ export const App: React.FC = () => {
   const handleSelectRegion = useCallback((mode: MapRegionMode) => {
     setActiveRegion(mode);
     setRegionSignal((prev) => ({ mode, seq: prev.seq + 1 }));
-    if (mode === 'MP') {
-      setSelectedRouteId(null);
-      setSelectedStop(null);
-    }
-  }, []);
-
-  const handleSelectMpCity = useCallback((hub: MpCityHub) => {
-    setSelectedRouteId(null);
-    setSelectedStop(null);
-    setFocusCoordSignal((prev) => ({
-      lat: hub.lat,
-      lng: hub.lng,
-      zoom: hub.name === 'Bhopal' ? 12 : 10,
-      seq: (prev?.seq ?? 0) + 1,
-    }));
   }, []);
 
   const handleFocusRouteBus = useCallback((route: RouteWithTelemetry) => {
@@ -686,8 +681,6 @@ export const App: React.FC = () => {
         }
       } else if (e.key === 't' || e.key === 'T') {
         handleToggleTheme();
-      } else if (e.key === 'm' || e.key === 'M') {
-        handleSelectRegion(activeRegion === 'MP' ? 'BHOPAL' : 'MP');
       }
     };
 
@@ -698,9 +691,7 @@ export const App: React.FC = () => {
     isAdminRoute,
     selectedStop,
     selectedRouteId,
-    activeRegion,
     handleToggleTheme,
-    handleSelectRegion,
   ]);
 
   const toastOverlay = toast ? (
@@ -767,6 +758,7 @@ export const App: React.FC = () => {
             onRefreshTelemetry={() => void refreshTelemetry(true)}
             onSaveRoute={handleSaveAdminRoute}
             onDeleteRoutes={handleDeleteAdminRoutes}
+            onSetRoutesDuty={handleSetRoutesDuty}
             onImportRoutes={handleImportAdminRoutes}
             onSaveAdvisories={handleSaveAdvisories}
             onSaveHelpdesk={handleSaveHelpdesk}
@@ -796,7 +788,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {/* Full-bleed Madhya Pradesh & Bhopal Fleet Canvas */}
+      {/* Full-bleed Bhopal & SISTec Campus Fleet Canvas */}
       <MpBusMap
         routes={routes}
         selectedRoute={selectedRoute}
@@ -833,7 +825,6 @@ export const App: React.FC = () => {
         onSelectRegion={handleSelectRegion}
         onSelectRoute={(id) => handleSelectRoute(id)}
         onSelectStopFromSearch={handleSelectStopFromSearch}
-        onSelectMpCity={handleSelectMpCity}
         onSignOut={handleSignOut}
       />
 
@@ -861,10 +852,8 @@ export const App: React.FC = () => {
       {/* Floating Liquid-Glass Toast */}
       {toastOverlay}
 
-      {/* Right Floating Liquid Glass Map Controls */}
+      {/* Right Floating Liquid Glass Map Controls (anchored, not movable) */}
       <div
-        ref={mapControls.panelRef}
-        style={mapControls.panelStyle}
         className={`st-hud-controls fixed right-2.5 z-20 flex flex-col items-end gap-1.5 transition-all duration-200 sm:right-4 sm:gap-2 md:bottom-5 ${
           mobileSheetMode === 'full'
             ? 'pointer-events-none bottom-[46vh] translate-y-2 !opacity-0 md:pointer-events-auto md:translate-y-0 md:!opacity-100'
@@ -873,29 +862,6 @@ export const App: React.FC = () => {
             : 'bottom-[calc(clamp(250px,43dvh,380px)+10px)]'
         }`}
       >
-        <div
-          {...mapControls.handleProps}
-          title="Drag to move these controls · double-click to snap back"
-          className="liquid-glass hidden h-5 w-11 items-center justify-center rounded-full md:flex"
-        >
-          <GripHorizontal size={12} style={{ color: 'var(--text-muted)' }} />
-        </div>
-
-        {/* Quick Whole-MP toggle button */}
-        <button
-          type="button"
-          onClick={() => handleSelectRegion(activeRegion === 'MP' ? 'BHOPAL' : 'MP')}
-          title={activeRegion === 'MP' ? 'Zoom to Bhopal fleet (M)' : 'View all of Madhya Pradesh (M)'}
-          aria-label="Toggle Madhya Pradesh overview"
-          className="liquid-glass st-press flex h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold sm:h-10 sm:px-3"
-          style={{
-            background: activeRegion === 'MP' ? 'var(--cta-bg)' : undefined,
-            color: activeRegion === 'MP' ? 'var(--cta-fg)' : 'var(--text-primary)',
-          }}
-        >
-          <Globe size={15} />
-          <span className="hidden sm:inline">{activeRegion === 'MP' ? 'Bhopal' : 'All MP'}</span>
-        </button>
 
         <div className="liquid-glass flex flex-col overflow-hidden rounded-full p-1">
           <button

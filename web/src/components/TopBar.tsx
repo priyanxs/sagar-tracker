@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
-  Globe,
   Layers,
   LogOut,
   MapPin,
@@ -11,12 +10,10 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { MP_HUBS } from '../data/sagarService';
 import type {
   BusStop,
   MapLayerMode,
   MapRegionMode,
-  MpCityHub,
   RouteWithTelemetry,
   ThemeMode,
   UserSession,
@@ -34,7 +31,6 @@ interface TopBarProps {
   onSelectRegion: (region: MapRegionMode) => void;
   onSelectRoute: (routeId: string) => void;
   onSelectStopFromSearch: (routeId: string, stop: BusStop) => void;
-  onSelectMpCity: (hub: MpCityHub) => void;
   onSignOut: () => void;
 }
 
@@ -56,7 +52,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSelectRegion,
   onSelectRoute,
   onSelectStopFromSearch,
-  onSelectMpCity,
   onSignOut,
 }) => {
   const [query, setQuery] = useState('');
@@ -114,7 +109,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           r.vehicle_no.toLowerCase().includes(q) ||
           r.driver.name.toLowerCase().includes(q)
       )
-      .slice(0, 5);
+      .slice(0, 6);
 
     const matchedStops: { route: RouteWithTelemetry; stop: BusStop }[] = [];
     for (const r of routes) {
@@ -127,9 +122,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       if (matchedStops.length >= 6) break;
     }
 
-    const matchedCities = MP_HUBS.filter((h) => h.name.toLowerCase().includes(q)).slice(0, 4);
-
-    return { matchedRoutes, matchedStops, matchedCities };
+    return { matchedRoutes, matchedStops };
   }, [query, routes]);
 
   const activeCount = useMemo(
@@ -165,17 +158,17 @@ export const TopBar: React.FC<TopBarProps> = ({
             }}
           >
             <span
-              className="animate-live-dot h-1.5 w-1.5 rounded-full"
+              className="h-1.5 w-1.5 rounded-full"
               style={{ background: 'var(--accent-live)' }}
             />
-            <span>{isStreamLive ? `${activeCount} LIVE` : `${routes.length}`}</span>
+            <span>{isStreamLive ? `${activeCount} LIVE` : `${routes.filter((r) => !r.isOffDuty).length}`}</span>
           </span>
         </button>
 
         {/* Search input pill */}
         <div ref={searchBoxRef} className="relative min-w-0 flex-1 sm:w-[300px] sm:flex-initial md:w-[330px]">
-          <div className="liquid-glass flex h-10 items-center gap-2 rounded-full px-3 transition-shadow duration-200 focus-within:border-[var(--accent-live-border)] sm:h-11 sm:px-3.5">
-            <Search size={15} className="shrink-0 transition-colors duration-150" style={{ color: searchFocused ? 'var(--accent-live)' : 'var(--text-muted)' }} />
+          <div className="liquid-glass flex h-10 items-center gap-2 rounded-full px-3 transition-shadow duration-200 focus-within:border-[var(--accent-campus-border)] sm:h-11 sm:px-3.5">
+            <Search size={15} className="shrink-0 transition-colors duration-150" style={{ color: searchFocused ? 'var(--accent-campus)' : 'var(--text-muted)' }} />
             <input
               ref={searchInputRef}
               type="text"
@@ -185,8 +178,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 setQuery(e.target.value);
                 setSearchFocused(true);
               }}
-              placeholder="Search route, stop, city…"
-              aria-label="Search routes, stops, drivers, or Madhya Pradesh cities"
+              placeholder="Search route, stop, driver…"
+              aria-label="Search routes, stops, or drivers"
               className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--text-muted)] sm:text-[13px]"
               style={{ color: 'var(--text-primary)' }}
             />
@@ -219,14 +212,12 @@ export const TopBar: React.FC<TopBarProps> = ({
             <div className="liquid-glass liquid-glass-elevated st-pop-in fixed left-2.5 right-2.5 top-[58px] z-50 overflow-hidden rounded-2xl sm:absolute sm:left-0 sm:right-0 sm:top-13">
               <div className="glass-scroll max-h-[60dvh] overflow-y-auto p-2 sm:max-h-[380px]">
               {searchResults.matchedRoutes.length === 0 &&
-              searchResults.matchedStops.length === 0 &&
-              searchResults.matchedCities.length === 0 ? (
+              searchResults.matchedStops.length === 0 ? (
                 <div className="px-3 py-5 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                  No routes, stops, or MP hubs match “{query}”.
+                  No routes or stops match &ldquo;{query}&rdquo;.
                 </div>
               ) : (
                 <div className="space-y-2">
-
                   {searchResults.matchedRoutes.length > 0 && (
                     <div>
                       <div
@@ -256,6 +247,17 @@ export const TopBar: React.FC<TopBarProps> = ({
                               R{r.shortNo}
                             </span>
                             <span className="truncate font-medium">{r.area}</span>
+                            {r.isOffDuty && (
+                              <span
+                                className="shrink-0 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold"
+                                style={{
+                                  background: 'var(--input-bg)',
+                                  color: 'var(--text-muted)',
+                                }}
+                              >
+                                Off Duty
+                              </span>
+                            )}
                           </div>
                           <span className="shrink-0 text-[11px]" style={{ color: 'var(--text-muted)' }}>
                             {r.driver.name}
@@ -284,41 +286,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                           className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left text-xs transition-colors hover:bg-[var(--glass-bg-hover)] sm:py-2"
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <MapPin size={13} className="shrink-0" style={{ color: 'var(--accent-live)' }} />
+                            <MapPin size={13} className="shrink-0" style={{ color: 'var(--accent-campus)' }} />
                             <span className="truncate font-medium">{stop.name}</span>
                           </div>
                           <span className="font-mono-num shrink-0 text-[11px]" style={{ color: 'var(--text-muted)' }}>
                             R{route.shortNo} · {stop.time}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {searchResults.matchedCities.length > 0 && (
-                    <div>
-                      <div
-                        className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        Madhya Pradesh Hubs
-                      </div>
-                      {searchResults.matchedCities.map((hub) => (
-                        <button
-                          key={hub.name}
-                          type="button"
-                          onClick={() => {
-                            onSelectMpCity(hub);
-                            setSearchFocused(false);
-                          }}
-                          className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left text-xs transition-colors hover:bg-[var(--glass-bg-hover)] sm:py-2"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Globe size={13} style={{ color: 'var(--accent-campus)' }} />
-                            <span className="font-medium">{hub.name}, MP</span>
-                          </div>
-                          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            {hub.tag}
                           </span>
                         </button>
                       ))}
@@ -332,11 +304,11 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Right: MP Scope + Map Layer + Theme + Account */}
+      {/* Right: Bhopal / SISTec GN Scope + Map Layer + Theme + Account */}
       <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {/* Region switcher: All MP | Bhopal | Campus with gliding thumb */}
+        {/* Region switcher: Bhopal | SISTec GN */}
         <div
-          className="liquid-glass relative hidden h-11 grid-cols-3 items-center rounded-full p-1 lg:grid"
+          className="liquid-glass relative hidden h-11 grid-cols-2 items-center rounded-full p-1 lg:grid"
           role="group"
           aria-label="Map region view"
         >
@@ -344,17 +316,14 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-hidden="true"
             className="pointer-events-none absolute bottom-1 top-1 left-1 rounded-full shadow-sm"
             style={{
-              width: 'calc((100% - 8px) / 3)',
+              width: 'calc((100% - 8px) / 2)',
               background: 'var(--cta-bg)',
-              transform: `translateX(${
-                activeRegion === 'MP' ? 0 : activeRegion === 'CAMPUS' ? 200 : 100
-              }%)`,
-              transition: 'transform 320ms cubic-bezier(0.22, 1.15, 0.36, 1)',
+              transform: `translateX(${activeRegion === 'CAMPUS' ? 100 : 0}%)`,
+              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           />
           {(
             [
-              { id: 'MP', label: 'All MP' },
               { id: 'BHOPAL', label: 'Bhopal' },
               { id: 'CAMPUS', label: 'SISTec GN' },
             ] as { id: MapRegionMode; label: string }[]
@@ -365,7 +334,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectRegion(item.id)}
-                className="relative z-10 min-w-[82px] rounded-full px-3 py-1.5 text-center text-xs font-semibold transition-colors duration-200"
+                className="relative z-10 min-w-[88px] rounded-full px-3.5 py-1.5 text-center text-xs font-semibold transition-colors duration-200"
                 style={{
                   color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
                 }}

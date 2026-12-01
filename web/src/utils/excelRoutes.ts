@@ -233,6 +233,7 @@ export function parseRoutesFromWorkbook(
           area: resolvedArea,
           vehicle_no: (vehicleInput || existing?.vehicle_no || 'MP04 PA 0000').toUpperCase(),
           has_live_gps: gpsInput ? parseBooleanCell(gpsInput) : existing?.has_live_gps ?? true,
+          on_duty: existing?.on_duty ?? true,
           driver: {
             name: driverNameInput || existing?.driver.name || 'SISTec Transport Driver',
             phone: driverPhoneInput || existing?.driver.phone || '9893837199',

@@ -543,7 +543,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
           className="liquid-glass st-press flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold"
         >
           <PanelLeftOpen size={15} />
-          <span>Routes ({routes.length})</span>
+          <span>Campus Transit Fleet ({routes.filter((r) => !r.isOffDuty).length})</span>
           {movingCount > 0 && (
             <span
               className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular"
@@ -579,7 +579,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
       ? { transition: 'none', willChange: 'height' }
       : {
           transition:
-            'height 320ms cubic-bezier(0.2, 1.12, 0.34, 1), top 320ms cubic-bezier(0.2, 1.12, 0.34, 1)',
+            'height 320ms cubic-bezier(0.22, 1, 0.36, 1), top 320ms cubic-bezier(0.22, 1, 0.36, 1)',
         }
     : panelStyle;
 
@@ -594,13 +594,13 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
           suppressClickRef.current = false;
         }
       }}
-      aria-label="Transit routes and trip details"
+      aria-label="Campus Transit Fleet and trip details"
       className={`liquid-glass st-hud-sheet fixed z-20 flex flex-col overflow-hidden md:bottom-4 md:left-4 md:top-[76px] md:w-[392px] md:rounded-[24px] ${mobileFrameClass}`}
     >
-      {/* Desktop grab bar — park the panel wherever it suits the rider */}
+      {/* Desktop grab bar — only Campus Transit Fleet is movable */}
       <div
         {...handleProps}
-        title="Drag to move · double-click to snap back"
+        title="Drag Campus Transit Fleet anywhere · double-click to snap back"
         className="hidden select-none items-center gap-2 px-4 pt-3 pb-0.5 md:flex"
       >
         <GripHorizontal size={14} style={{ color: 'var(--text-muted)' }} />
@@ -608,7 +608,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
           className="text-[10px] font-semibold uppercase tracking-[0.12em]"
           style={{ color: 'var(--text-muted)' }}
         >
-          Routes
+          Campus Transit Fleet
         </span>
         {isMoved && (
           <button
@@ -681,7 +681,11 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 className={`h-2 w-2 shrink-0 rounded-full ${
                   selectedRoute?.isMoving || movingCount > 0 ? 'animate-live-dot' : ''
                 }`}
-                style={{ background: 'var(--accent-live)' }}
+                style={{
+                  background: selectedRoute?.isOffDuty
+                    ? 'var(--accent-warn)'
+                    : 'var(--accent-live)',
+                }}
               />
               {selectedRoute ? (
                 <div className="min-w-0">
@@ -690,7 +694,9 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                     {selectedRoute.area}
                   </div>
                   <div className="text-[11px] tabular" style={{ color: 'var(--text-muted)' }}>
-                    {selectedRoute.isMoving
+                    {selectedRoute.isOffDuty
+                      ? 'Off Duty · '
+                      : selectedRoute.isMoving
                       ? `${Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)} km/h · `
                       : ''}
                     {selectedRoute.stops.length} stops
@@ -702,7 +708,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                     Campus Transit Fleet
                   </div>
                   <div className="text-[11px] tabular" style={{ color: 'var(--text-muted)' }}>
-                    {routes.length} routes · {liveCount} live GPS · {movingCount} moving
+                    {routes.filter((r) => !r.isOffDuty).length} running · {liveCount} live GPS · {movingCount} moving
                   </div>
                 </div>
               )}
@@ -750,7 +756,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 className="st-press flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)]"
                 style={{
                   color: favoriteIds.includes(selectedRoute.id)
-                    ? '#f59e0b'
+                    ? '#d97706'
                     : 'var(--text-secondary)',
                 }}
               >
@@ -758,7 +764,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   key={favoriteIds.includes(selectedRoute.id) ? 'starred' : 'unstarred'}
                   size={15}
                   className={favoriteIds.includes(selectedRoute.id) ? 'st-star-pop' : ''}
-                  fill={favoriteIds.includes(selectedRoute.id) ? '#f59e0b' : 'none'}
+                  fill={favoriteIds.includes(selectedRoute.id) ? '#d97706' : 'none'}
                 />
               </button>
 
@@ -799,7 +805,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
             </div>
           </div>
 
-          {/* Unified scrollable Route Summary + Stop Timeline so Stop Timeline is never crushed on phones */}
+          {/* Unified scrollable Route Summary + Stop Timeline */}
           <div className="glass-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {/* Route Summary */}
           <div
@@ -818,14 +824,22 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   <span
                     className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                     style={{
-                      background: selectedRoute.isLive
+                      background: selectedRoute.isOffDuty
+                        ? 'rgba(217, 119, 6, 0.14)'
+                        : selectedRoute.isLive
                         ? 'var(--accent-live-soft)'
                         : 'var(--input-bg)',
-                      color: selectedRoute.isLive
+                      color: selectedRoute.isOffDuty
+                        ? 'var(--accent-warn)'
+                        : selectedRoute.isLive
                         ? 'var(--accent-live)'
                         : 'var(--text-muted)',
                       border: `1px solid ${
-                        selectedRoute.isLive ? 'var(--accent-live-border)' : 'var(--glass-border)'
+                        selectedRoute.isOffDuty
+                          ? 'rgba(217, 119, 6, 0.34)'
+                          : selectedRoute.isLive
+                          ? 'var(--accent-live-border)'
+                          : 'var(--glass-border)'
                       }`,
                     }}
                   >
@@ -834,12 +848,18 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                         selectedRoute.isMoving ? 'animate-live-dot' : ''
                       }`}
                       style={{
-                        background: selectedRoute.isLive
+                        background: selectedRoute.isOffDuty
+                          ? 'var(--accent-warn)'
+                          : selectedRoute.isLive
                           ? 'var(--accent-live)'
                           : 'var(--text-muted)',
                       }}
                     />
-                    <span>{selectedRoute.telemetry?.status || 'Scheduled'}</span>
+                    <span>
+                      {selectedRoute.isOffDuty
+                        ? 'Off Duty · Not Running'
+                        : selectedRoute.telemetry?.status || 'Scheduled'}
+                    </span>
                   </span>
                 </div>
 
@@ -869,16 +889,32 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
 
               <div className="shrink-0 text-right">
                 <div className="font-mono-num text-xl font-bold tabular">
-                  {Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)}
-                  <span className="ml-0.5 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                    km/h
-                  </span>
+                  {selectedRoute.isOffDuty ? '—' : Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)}
+                  {!selectedRoute.isOffDuty && (
+                    <span className="ml-0.5 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                      km/h
+                    </span>
+                  )}
                 </div>
                 <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  Arrives {CAMPUS.arrivalTime}
+                  {selectedRoute.isOffDuty ? 'Not on duty' : `Arrives ${CAMPUS.arrivalTime}`}
                 </div>
               </div>
             </div>
+
+            {selectedRoute.isOffDuty && (
+              <div
+                className="flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed"
+                style={{
+                  background: 'rgba(217, 119, 6, 0.10)',
+                  border: '1px solid rgba(217, 119, 6, 0.28)',
+                  color: 'var(--accent-warn)',
+                }}
+              >
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                <span>Marked off duty by transport office — not running today.</span>
+              </div>
+            )}
 
             {/* Distance, Est. Trip Duration & Progress Strip */}
             {selectedRouteMetrics && selectedRouteMetrics.distanceKm > 0 && (
@@ -1127,7 +1163,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   Campus Transit Fleet
                 </h2>
                 <p className="text-[10.5px] tabular sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {routes.length} routes · {liveCount} live GPS · Synced {lastSyncLabel}
+                  {routes.filter((r) => !r.isOffDuty).length} running · {liveCount} live GPS · Synced {lastSyncLabel}
                 </p>
               </div>
               <button
@@ -1141,10 +1177,10 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
               </button>
             </div>
 
-            {/* Mobile region switcher (All MP | Bhopal | SISTec GN) with sliding pill */}
+            {/* Mobile region switcher (Bhopal | SISTec GN) with sliding pill */}
             {onSelectRegion && (
               <div
-                className="relative mt-2 grid grid-cols-3 rounded-xl p-0.5 lg:hidden"
+                className="relative mt-2 grid grid-cols-2 rounded-xl p-0.5 lg:hidden"
                 style={{
                   background: 'var(--input-bg)',
                   border: '1px solid var(--glass-border)',
@@ -1156,17 +1192,14 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   aria-hidden="true"
                   className="pointer-events-none absolute bottom-0.5 top-0.5 left-0.5 rounded-[10px] shadow-sm"
                   style={{
-                    width: 'calc((100% - 4px) / 3)',
+                    width: 'calc((100% - 4px) / 2)',
                     background: 'var(--cta-bg)',
-                    transform: `translateX(${
-                      activeRegion === 'MP' ? 0 : activeRegion === 'CAMPUS' ? 200 : 100
-                    }%)`,
-                    transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                    transform: `translateX(${activeRegion === 'CAMPUS' ? 100 : 0}%)`,
+                    transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
                 />
                 {(
                   [
-                    { id: 'MP', label: 'All MP' },
                     { id: 'BHOPAL', label: 'Bhopal' },
                     { id: 'CAMPUS', label: 'SISTec GN' },
                   ] as { id: MapRegionMode; label: string }[]
@@ -1510,11 +1543,10 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                 <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider">
                   Keyboard Shortcuts
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>/</kbd> Search fleet</span>
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>T</kbd> Switch theme</span>
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>M</kbd> All MP / Bhopal</span>
-                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>Esc</kbd> Back / Clear</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>/</kbd> Search</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>T</kbd> Theme</span>
+                  <span><kbd className="font-mono-num font-semibold" style={{ color: 'var(--text-primary)' }}>Esc</kbd> Clear</span>
                 </div>
               </div>
             </div>
@@ -1531,7 +1563,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                     style={{
                       background: 'var(--input-bg)',
                       border: '1px solid var(--glass-border)',
-                      color: areaFilter === 'PINNED' ? '#f59e0b' : 'var(--text-muted)',
+                      color: areaFilter === 'PINNED' ? '#d97706' : 'var(--text-muted)',
                     }}
                   >
                     {areaFilter === 'PINNED' ? <Star size={18} /> : <Bus size={18} />}
@@ -1543,7 +1575,7 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                     <p className="max-w-[240px] text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       {areaFilter === 'PINNED'
                         ? 'Tap the star next to any route to pin your daily bus for one-tap access.'
-                        : 'Try clearing filters to inspect all 43 SISTec campus bus corridors.'}
+                        : 'Try clearing filters to inspect all SISTec campus bus corridors.'}
                     </p>
                   </div>
                   <button
@@ -1566,16 +1598,18 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                   return (
                     <div
                       key={route.id}
-                      className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--glass-bg-hover)]"
+                      className={`group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--glass-bg-hover)] ${
+                        route.isOffDuty ? 'opacity-65' : ''
+                      }`}
                       style={{ borderColor: 'var(--hairline)' }}
                     >
                       <button
                         type="button"
                         onClick={() => handlePickRoute(route.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-200 ease-[cubic-bezier(0.22,1.2,0.36,1)] group-hover:translate-x-1"
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left transition-transform duration-200 ease-out group-hover:translate-x-0.5"
                       >
                         <span
-                          className="font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-transform duration-150 group-hover:scale-105"
+                          className="font-mono-num flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold"
                           style={{
                             background: 'var(--input-bg)',
                             border: '1px solid var(--glass-border)',
@@ -1589,29 +1623,45 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                             <span className="truncate text-[13px] font-semibold">
                               {route.area}
                             </span>
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                route.isMoving ? 'animate-live-dot' : ''
-                              }`}
-                              style={{
-                                background: route.isMoving
-                                  ? 'var(--accent-live)'
-                                  : route.isLive
-                                  ? 'var(--accent-campus)'
-                                  : 'var(--text-muted)',
-                              }}
-                              title={route.telemetry?.status || 'Scheduled'}
-                            />
-                            {route.isMoving && speed > 0 && (
+                            {!route.isOffDuty && (
                               <span
-                                className="font-mono-num ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular"
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                  route.isMoving ? 'animate-live-dot' : ''
+                                }`}
                                 style={{
-                                  background: 'var(--accent-live-soft)',
-                                  color: 'var(--accent-live)',
+                                  background: route.isMoving
+                                    ? 'var(--accent-live)'
+                                    : route.isLive
+                                    ? 'var(--accent-campus)'
+                                    : 'var(--text-muted)',
+                                }}
+                                title={route.telemetry?.status || 'Scheduled'}
+                              />
+                            )}
+                            {route.isOffDuty ? (
+                              <span
+                                className="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                                style={{
+                                  background: 'rgba(217, 119, 6, 0.14)',
+                                  color: 'var(--accent-warn)',
+                                  border: '1px solid rgba(217, 119, 6, 0.28)',
                                 }}
                               >
-                                {speed} km/h
+                                Off Duty
                               </span>
+                            ) : (
+                              route.isMoving &&
+                              speed > 0 && (
+                                <span
+                                  className="font-mono-num ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular"
+                                  style={{
+                                    background: 'var(--accent-live-soft)',
+                                    color: 'var(--accent-live)',
+                                  }}
+                                >
+                                  {speed} km/h
+                                </span>
+                              )
                             )}
                           </div>
                           <div className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--text-secondary)' }}>
@@ -1628,13 +1678,13 @@ export const TransitSheet: React.FC<TransitSheetProps> = ({
                         onClick={() => onToggleFavorite(route.id)}
                         aria-label={pinned ? 'Unpin route' : 'Pin route'}
                         className="st-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[var(--glass-bg-hover)]"
-                        style={{ color: pinned ? '#f59e0b' : 'var(--text-muted)' }}
+                        style={{ color: pinned ? '#d97706' : 'var(--text-muted)' }}
                       >
                         <Star
                           key={pinned ? 'starred' : 'unstarred'}
                           size={15}
                           className={pinned ? 'st-star-pop' : ''}
-                          fill={pinned ? '#f59e0b' : 'none'}
+                          fill={pinned ? '#d97706' : 'none'}
                         />
                       </button>
                     </div>

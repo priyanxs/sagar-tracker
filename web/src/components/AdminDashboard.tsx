@@ -69,6 +69,7 @@ interface AdminDashboardProps {
   onRefreshTelemetry: () => void;
   onSaveRoute: (route: BusRoute, isNew: boolean) => void;
   onDeleteRoutes: (routeIds: string[]) => void;
+  onSetRoutesDuty: (routeIds: string[], onDuty: boolean) => void;
   onImportRoutes: (routes: BusRoute[], mode: 'MERGE' | 'REPLACE') => void;
   onSaveAdvisories: (next: TransitAdvisory[]) => void;
   onSaveHelpdesk: (next: HelpdeskContact[]) => void;
@@ -77,7 +78,7 @@ interface AdminDashboardProps {
   onShowToast: (message: string, tone?: 'live' | 'info') => void;
 }
 
-type FleetFilter = 'ALL' | 'MOVING' | 'LIVE' | 'INACTIVE' | 'NO_STOPS';
+type FleetFilter = 'ALL' | 'MOVING' | 'LIVE' | 'OFF_DUTY' | 'INACTIVE' | 'NO_STOPS';
 type FleetSort = 'ROUTE_NO' | 'AREA' | 'MOVING_FIRST' | 'MOST_STOPS';
 type TelemetryFilter = 'ALL' | 'FRESH' | 'MOVING' | 'INACTIVE';
 
@@ -106,6 +107,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onRefreshTelemetry,
   onSaveRoute,
   onDeleteRoutes,
+  onSetRoutesDuty,
   onImportRoutes,
   onSaveAdvisories,
   onSaveHelpdesk,
@@ -238,11 +240,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const stats = useMemo(() => {
     const total = routes.length;
-    const live = routes.filter((r) => r.isLive).length;
-    const movingRoutes = routes.filter((r) => r.isMoving);
+    const offDuty = routes.filter((r) => r.isOffDuty).length;
+    const running = Math.max(0, total - offDuty);
+    const live = routes.filter((r) => r.isLive && !r.isOffDuty).length;
+    const movingRoutes = routes.filter((r) => r.isMoving && !r.isOffDuty);
     const moving = movingRoutes.length;
     const stoppedOrIdle = Math.max(0, live - moving);
-    const inactive = Math.max(0, total - live);
+    const inactive = Math.max(0, running - live);
     const noStops = routes.filter((r) => r.stops.length === 0).length;
     const avgSpeed =
       moving > 0
@@ -251,7 +255,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )
         : 0;
     const totalStops = routes.reduce((sum, r) => sum + r.stops.length, 0);
-    return { total, live, moving, stoppedOrIdle, inactive, noStops, avgSpeed, totalStops };
+    return {
+      total,
+      running,
+      offDuty,
+      live,
+      moving,
+      stoppedOrIdle,
+      inactive,
+      noStops,
+      avgSpeed,
+      totalStops,
+    };
   }, [routes]);
 
   const qLower = query.trim().toLowerCase();
@@ -260,7 +275,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const matched = routes.filter((r) => {
       if (fleetFilter === 'MOVING' && !r.isMoving) return false;
       if (fleetFilter === 'LIVE' && !r.isLive) return false;
-      if (fleetFilter === 'INACTIVE' && r.isLive) return false;
+      if (fleetFilter === 'OFF_DUTY' && !r.isOffDuty) return false;
+      if (fleetFilter === 'INACTIVE' && (r.isLive || r.isOffDuty)) return false;
       if (fleetFilter === 'NO_STOPS' && r.stops.length > 0) return false;
       if (!qLower) return true;
       return (
@@ -279,7 +295,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       list.sort((a, b) => a.area.localeCompare(b.area));
     } else if (fleetSort === 'MOVING_FIRST') {
       list.sort((a, b) => {
-        const score = (r: RouteWithTelemetry) => (r.isMoving ? 2 : r.isLive ? 1 : 0);
+        const score = (r: RouteWithTelemetry) =>
+          r.isOffDuty ? -1 : r.isMoving ? 2 : r.isLive ? 1 : 0;
         const diff = score(b) - score(a);
         return diff !== 0 ? diff : a.shortNo.localeCompare(b.shortNo);
       });
@@ -564,38 +581,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden">
-      {/* Rich atmospheric backdrop behind frosted glass surfaces */}
+    <div
+      className="relative flex h-full w-full flex-col overflow-hidden"
+      style={{ background: 'var(--bg-canvas)' }}
+    >
+      {/* Subtle architectural grid behind frosted surfaces */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
-        <div className="st-admin-grid absolute inset-0 opacity-90" />
-        <div
-          className="absolute -left-24 -top-24 h-[520px] w-[520px] rounded-full opacity-75"
-          style={{
-            background: 'radial-gradient(circle, var(--accent-glow) 0%, transparent 68%)',
-          }}
-        />
-        <div
-          className="hidden sm:block absolute left-1/3 top-1/4 h-[420px] w-[420px] rounded-full opacity-45"
-          style={{
-            background:
-              theme === 'dark'
-                ? 'radial-gradient(circle, rgba(20, 184, 166, 0.22) 0%, transparent 70%)'
-                : 'radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 70%)',
-          }}
-        />
-        <div
-          className="absolute -bottom-28 -right-20 h-[540px] w-[540px] rounded-full opacity-65"
-          style={{
-            background:
-              theme === 'dark'
-                ? 'radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, transparent 68%)'
-                : 'radial-gradient(circle, rgba(37, 99, 235, 0.20) 0%, transparent 68%)',
-          }}
-        />
-      </div>
+        className="pointer-events-none fixed inset-0 overflow-hidden opacity-50"
+        style={{
+          backgroundImage:
+            theme === 'light'
+              ? 'linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px)'
+              : 'linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px)',
+          backgroundSize: '44px 44px',
+        }}
+      />
 
       {/* Top Admin Bar */}
       <header className="st-hud-top relative z-30 flex flex-wrap items-center justify-between gap-2 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-5 sm:pt-4">
@@ -615,9 +616,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <span
             className="font-mono-num rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
             style={{
-              background: 'rgba(59, 130, 246, 0.16)',
+              background: 'var(--accent-campus-soft)',
               color: 'var(--accent-campus)',
-              border: '1px solid rgba(59, 130, 246, 0.34)',
+              border: '1px solid var(--accent-campus-border)',
             }}
           >
             Admin
@@ -634,7 +635,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               className="animate-live-dot h-1.5 w-1.5 rounded-full"
               style={{ background: 'var(--accent-live)' }}
             />
-            {isStreamLive ? `${stats.live} LIVE` : `${stats.total} FLEET`}
+            {isStreamLive ? `${stats.live} LIVE` : `${stats.running} ACTIVE`}
           </span>
         </button>
 
@@ -967,19 +968,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setFleetFilter('ALL');
                     setSection('FLEET');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:bg-[var(--glass-bg-hover)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Total Fleet
+                      Running Fleet
                     </span>
                     <Bus size={15} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
                   </div>
                   <div className="font-mono-num mt-1.5 text-xl font-bold tabular sm:mt-2 sm:text-2xl">
-                    {stats.total}
+                    {stats.running}
+                    <span className="ml-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                      / {stats.total}
+                    </span>
                   </div>
                   <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                    {stats.totalStops} stops · {stats.noStops} direct
+                    {stats.offDuty > 0 ? `${stats.offDuty} off duty · ` : ''}{stats.totalStops} stops
                   </div>
                 </button>
 
@@ -989,14 +993,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setTelemetryFilter('FRESH');
                     setSection('TELEMETRY');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:bg-[var(--glass-bg-hover)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       Live GPS
                     </span>
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ background: 'var(--accent-campus)' }}
                     />
                   </div>
@@ -1007,7 +1011,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {stats.live}
                   </div>
                   <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                    {Math.round((stats.live / Math.max(1, stats.total)) * 100)}% reporting live
+                    {Math.round((stats.live / Math.max(1, stats.running)) * 100)}% of running buses
                   </div>
                 </button>
 
@@ -1017,14 +1021,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setTelemetryFilter('MOVING');
                     setSection('TELEMETRY');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:bg-[var(--glass-bg-hover)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       Moving Now
                     </span>
                     <span
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${stats.moving > 0 ? 'animate-live-dot' : ''}`}
+                      className={`h-2 w-2 shrink-0 rounded-full ${stats.moving > 0 ? 'animate-live-dot' : ''}`}
                       style={{ background: 'var(--accent-live)' }}
                     />
                   </div>
@@ -1042,36 +1046,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setFleetFilter('INACTIVE');
+                    setFleetFilter(stats.offDuty > 0 ? 'OFF_DUTY' : 'INACTIVE');
                     setSection('FLEET');
                   }}
-                  className="liquid-glass liquid-glass-elevated st-press rounded-[20px] p-3.5 text-left transition-transform hover:-translate-y-0.5 sm:rounded-[22px] sm:p-4"
+                  className="liquid-glass liquid-glass-elevated st-press rounded-2xl p-3.5 text-left transition-colors hover:bg-[var(--glass-bg-hover)] sm:p-4"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10.5px] font-semibold uppercase tracking-wider sm:text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Offline
+                      Off Duty &amp; Offline
                     </span>
                     <AlertTriangle size={15} className="shrink-0" style={{ color: 'var(--accent-warn)' }} />
                   </div>
                   <div
                     className="font-mono-num mt-1.5 text-xl font-bold tabular sm:mt-2 sm:text-2xl"
-                    style={{ color: stats.inactive > 0 ? 'var(--accent-warn)' : 'var(--text-primary)' }}
+                    style={{
+                      color:
+                        stats.offDuty + stats.inactive > 0
+                          ? 'var(--accent-warn)'
+                          : 'var(--text-primary)',
+                    }}
                   >
-                    {stats.inactive}
+                    {stats.offDuty + stats.inactive}
                   </div>
                   <div className="mt-1 text-[11px] leading-snug sm:text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
-                    {advisories.length} active advisories
+                    {stats.offDuty} off duty · {advisories.length} advisories
                   </div>
                 </button>
               </div>
 
               {/* Fleet Health Distribution Strip */}
-              <div className="liquid-glass liquid-glass-elevated rounded-[20px] p-3.5 sm:rounded-[22px] sm:p-4">
+              <div className="liquid-glass liquid-glass-elevated rounded-2xl p-3.5 sm:p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold">Fleet Status Distribution</div>
+                    <div className="text-xs font-semibold">Fleet Duty &amp; Telemetry Split</div>
                     <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Real-time split across moving, parked/idle, and offline units
+                      Live status across moving, idle, offline, and off-duty buses
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium">
@@ -1081,17 +1090,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent-campus)' }} />
-                      Stopped / Idle ({stats.stoppedOrIdle})
+                      Idle ({stats.stoppedOrIdle})
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full" style={{ background: 'var(--text-muted)' }} />
-                      Inactive ({stats.inactive})
+                      Offline ({stats.inactive})
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full" style={{ background: 'var(--accent-warn)' }} />
+                      Off Duty ({stats.offDuty})
                     </span>
                   </div>
                 </div>
 
                 <div
-                  className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full"
+                  className="mt-3 flex h-2 w-full overflow-hidden rounded-full"
                   style={{ background: 'var(--input-bg)' }}
                 >
                   <div
@@ -1116,12 +1129,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       opacity: 0.45,
                     }}
                   />
+                  <div
+                    className="h-full transition-all duration-500"
+                    style={{
+                      width: `${(stats.offDuty / Math.max(1, stats.total)) * 100}%`,
+                      background: 'var(--accent-warn)',
+                    }}
+                  />
                 </div>
               </div>
 
               {/* Interactive Live Fleet Map + Selected Route Inspector */}
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <div className="liquid-glass liquid-glass-elevated relative h-[300px] overflow-hidden rounded-[24px] sm:h-[380px] xl:col-span-2 xl:h-[430px]">
+                <div className="liquid-glass liquid-glass-elevated relative h-[300px] overflow-hidden rounded-2xl sm:h-[380px] xl:col-span-2 xl:h-[430px]">
                   <MpBusMap
                     routes={routes}
                     selectedRoute={selectedRoute}
@@ -1149,9 +1169,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     >
                       {(
                         [
-                          { id: 'MP', label: 'All MP' },
                           { id: 'BHOPAL', label: 'Bhopal' },
-                          { id: 'CAMPUS', label: 'Campus' },
+                          { id: 'CAMPUS', label: 'SISTec GN' },
                         ] as { id: MapRegionMode; label: string }[]
                       ).map((r) => {
                         const active = activeRegion === r.id;
@@ -1163,7 +1182,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setActiveRegion(r.id);
                               setRegionSignal((prev) => ({ mode: r.id, seq: prev.seq + 1 }));
                             }}
-                            className="rounded-full px-2 py-1 text-[10.5px] font-semibold transition-colors sm:px-2.5 sm:text-[11px]"
+                            className="rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition-colors sm:text-[11px]"
                             style={{
                               background: active ? 'var(--cta-bg)' : 'transparent',
                               color: active ? 'var(--cta-fg)' : 'var(--text-secondary)',
@@ -1199,7 +1218,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 {/* Selected Route Quick Inspector (matched height + internal scroll + pinned actions) */}
-                <div className="liquid-glass liquid-glass-elevated flex flex-col overflow-hidden rounded-[24px] p-4 xl:h-[430px]">
+                <div className="liquid-glass liquid-glass-elevated flex flex-col overflow-hidden rounded-2xl p-4 xl:h-[430px]">
                   {selectedRoute ? (
                     <>
                       <div className="glass-scroll min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
@@ -1215,15 +1234,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <span
                                 className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
                                 style={{
-                                  background: selectedRoute.isLive
+                                  background: selectedRoute.isOffDuty
+                                    ? 'rgba(217, 119, 6, 0.14)'
+                                    : selectedRoute.isLive
                                     ? 'var(--accent-live-soft)'
                                     : 'var(--input-bg)',
-                                  color: selectedRoute.isLive
+                                  color: selectedRoute.isOffDuty
+                                    ? 'var(--accent-warn)'
+                                    : selectedRoute.isLive
                                     ? 'var(--accent-live)'
                                     : 'var(--text-muted)',
                                 }}
                               >
-                                {selectedRoute.telemetry?.status || 'Scheduled'}
+                                {selectedRoute.isOffDuty
+                                  ? 'Off Duty · Not Running'
+                                  : selectedRoute.telemetry?.status || 'Scheduled'}
                               </span>
                               <div className="ml-0.5 flex items-center gap-0.5">
                                 <button
@@ -1256,18 +1281,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                           <div className="shrink-0 text-right">
                             <div className="font-mono-num text-xl font-bold tabular">
-                              {Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)}
-                              <span className="ml-0.5 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
-                                km/h
-                              </span>
+                              {selectedRoute.isOffDuty
+                                ? '—'
+                                : Math.round(selectedRoute.telemetry?.speed_kmh ?? 0)}
+                              {!selectedRoute.isOffDuty && (
+                                <span className="ml-0.5 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>
+                                  km/h
+                                </span>
+                              )}
                             </div>
                             <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                              {selectedRoute.telemetry?.freshness || 'Offline'}
+                              {selectedRoute.isOffDuty
+                                ? 'Off Duty'
+                                : selectedRoute.telemetry?.freshness || 'Offline'}
                             </div>
                           </div>
                         </div>
 
-                        <div className="glass-subcard space-y-2 rounded-2xl p-3 text-xs">
+                        <div className="glass-subcard space-y-2 rounded-xl p-3 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <span style={{ color: 'var(--text-muted)' }}>Driver</span>
                             <span className="font-semibold">{selectedRoute.driver.name}</span>
@@ -1277,7 +1308,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <a
                               href={`tel:${selectedRoute.driver.phone}`}
                               className="font-mono-num font-semibold underline underline-offset-2"
-                              style={{ color: 'var(--accent-live)' }}
+                              style={{ color: 'var(--accent-campus)' }}
                             >
                               {selectedRoute.driver.phone}
                             </a>
@@ -1292,16 +1323,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                         {selectedRoute.telemetry?.location && (
                           <div
-                            className="glass-subcard flex items-start gap-2 rounded-2xl p-3 text-xs leading-relaxed"
+                            className="glass-subcard flex items-start gap-2 rounded-xl p-3 text-xs leading-relaxed"
                             style={{ color: 'var(--text-secondary)' }}
                           >
-                            <MapPin size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-live)' }} />
+                            <MapPin size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--accent-campus)' }} />
                             <span className="line-clamp-2">{selectedRoute.telemetry.location}</span>
                           </div>
                         )}
 
                         {selectedRoute.stops.length > 0 && (
-                          <div className="glass-subcard rounded-2xl p-3 text-xs">
+                          <div className="glass-subcard rounded-xl p-3 text-xs">
                             <div className="mb-1.5 flex items-center justify-between">
                               <span className="text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                                 Stops ({selectedRoute.stops.length})
@@ -1332,16 +1363,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
 
                       <div
-                        className="mt-3 flex shrink-0 items-center gap-2 border-t pt-3"
+                        className="mt-3 flex shrink-0 items-center gap-1.5 border-t pt-3"
                         style={{ borderColor: 'var(--hairline)' }}
                       >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSetRoutesDuty([selectedRoute.id], selectedRoute.isOffDuty)
+                          }
+                          className="st-press flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors"
+                          style={{
+                            background: selectedRoute.isOffDuty
+                              ? 'var(--accent-live-soft)'
+                              : 'rgba(217, 119, 6, 0.14)',
+                            color: selectedRoute.isOffDuty
+                              ? 'var(--accent-live)'
+                              : 'var(--accent-warn)',
+                            border: `1px solid ${
+                              selectedRoute.isOffDuty
+                                ? 'var(--accent-live-border)'
+                                : 'rgba(217, 119, 6, 0.34)'
+                            }`,
+                          }}
+                        >
+                          <span>{selectedRoute.isOffDuty ? 'Turn On' : 'Off Duty'}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => setEditingRoute(selectedRoute)}
                           className="uber-cta st-press flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs"
                         >
                           <Edit3 size={13} />
-                          <span>Edit Route</span>
+                          <span>Edit</span>
                         </button>
                         <button
                           type="button"
@@ -1536,6 +1589,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       { id: 'ALL', label: `All (${stats.total})` },
                       { id: 'MOVING', label: `Moving (${stats.moving})` },
                       { id: 'LIVE', label: `Live GPS (${stats.live})` },
+                      { id: 'OFF_DUTY', label: `Off Duty (${stats.offDuty})` },
                       { id: 'INACTIVE', label: `Inactive (${stats.inactive})` },
                       { id: 'NO_STOPS', label: `Direct / No Stops (${stats.noStops})` },
                     ] as { id: FleetFilter; label: string }[]
@@ -1579,20 +1633,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {/* Sticky Bulk Selection Toolbar */}
               {selectedIds.size > 0 && (
                 <div
-                  className="liquid-glass liquid-glass-elevated st-pop-in sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-3 sm:px-4"
+                  className="liquid-glass liquid-glass-elevated st-pop-in sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-[18px] px-3.5 py-3 sm:px-4"
                   style={{
-                    borderColor: 'var(--accent-live-border)',
+                    borderColor: 'var(--accent-campus-border)',
                   }}
                 >
                   <div className="flex items-center gap-2.5">
                     <span
                       className="font-mono-num flex h-6 items-center rounded-full px-2.5 text-[11px] font-bold"
                       style={{
-                        background: 'var(--accent-live-soft)',
-                        color: 'var(--accent-live)',
+                        background: 'var(--accent-campus-soft)',
+                        color: 'var(--accent-campus)',
                       }}
                     >
-                      {selectedIds.size} route{selectedIds.size === 1 ? '' : 's'} ticked
+                      {selectedIds.size} route{selectedIds.size === 1 ? '' : 's'} selected
                     </span>
                     <button
                       type="button"
@@ -1603,11 +1657,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="text-xs font-semibold underline-offset-4 hover:underline"
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      Clear selection
+                      Clear
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSetRoutesDuty(Array.from(selectedIds), true);
+                      }}
+                      className="st-press flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
+                      style={{
+                        background: 'var(--accent-live-soft)',
+                        color: 'var(--accent-live)',
+                        border: '1px solid var(--accent-live-border)',
+                      }}
+                    >
+                      <span>Mark Running</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSetRoutesDuty(Array.from(selectedIds), false);
+                      }}
+                      className="st-press flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
+                      style={{
+                        background: 'rgba(217, 119, 6, 0.14)',
+                        color: 'var(--accent-warn)',
+                        border: '1px solid rgba(217, 119, 6, 0.32)',
+                      }}
+                    >
+                      <span>Mark Off Duty</span>
+                    </button>
+
                     {confirmBulkDelete ? (
                       <>
                         <button
@@ -1639,15 +1722,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         style={{ background: 'var(--accent-danger)' }}
                       >
                         <Trash2 size={13} />
-                        <span>Delete Selected ({selectedIds.size})</span>
+                        <span>Delete ({selectedIds.size})</span>
                       </button>
                     )}
                   </div>
                 </div>
               )}
 
-              {/* Routes List with Tick-Mark Multi-Select */}
-              <div className="liquid-glass liquid-glass-elevated divide-y overflow-hidden rounded-[22px] sm:rounded-[24px]" style={{ borderColor: 'var(--hairline)' }}>
+              {/* Routes List with Tick-Mark Multi-Select + Duty Switch */}
+              <div className="liquid-glass liquid-glass-elevated divide-y overflow-hidden rounded-[20px]" style={{ borderColor: 'var(--hairline)' }}>
                 {filteredRoutes.length > 0 && (
                   <div
                     className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs sm:px-4"
@@ -1669,11 +1752,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         style={{
                           background:
                             allFilteredSelected || someFilteredSelected
-                              ? 'var(--accent-live)'
+                              ? 'var(--accent-campus)'
                               : 'var(--input-bg)',
                           borderColor:
                             allFilteredSelected || someFilteredSelected
-                              ? 'var(--accent-live)'
+                              ? 'var(--accent-campus)'
                               : 'var(--glass-border-strong)',
                           color: '#fff',
                         }}
@@ -1691,7 +1774,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </span>
                     </button>
                     <span className="hidden text-[11px] sm:inline" style={{ color: 'var(--text-muted)' }}>
-                      Tip: Hold Shift + click ticks to select a range
+                      Toggle Running / Off Duty per bus or bulk select with Shift + click
                     </span>
                   </div>
                 )}
@@ -1704,13 +1787,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   filteredRoutes.map((route, idx) => {
                     const isDeleting = confirmDeleteRouteId === route.id;
                     const isTicked = selectedIds.has(route.id);
+                    const isRunning = !route.isOffDuty;
                     return (
                       <div
                         key={route.id}
-                        className="flex flex-col justify-between gap-2.5 px-3.5 py-3.5 transition-colors hover:bg-[var(--glass-bg-hover)] sm:flex-row sm:items-center sm:gap-3 sm:px-4"
+                        className={`flex flex-col justify-between gap-2.5 px-3.5 py-3.5 transition-colors hover:bg-[var(--glass-bg-hover)] sm:flex-row sm:items-center sm:gap-3 sm:px-4 ${
+                          route.isOffDuty ? 'opacity-75' : ''
+                        }`}
                         style={{
                           borderColor: 'var(--hairline)',
-                          background: isTicked ? 'var(--accent-live-soft)' : undefined,
+                          background: isTicked ? 'var(--accent-campus-soft)' : undefined,
                         }}
                       >
                         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -1722,8 +1808,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             onClick={(e) => toggleSelectRoute(route.id, idx, e.shiftKey)}
                             className="st-press flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-all duration-150 sm:h-5 sm:w-5"
                             style={{
-                              background: isTicked ? 'var(--accent-live)' : 'var(--input-bg)',
-                              borderColor: isTicked ? 'var(--accent-live)' : 'var(--glass-border-strong)',
+                              background: isTicked ? 'var(--accent-campus)' : 'var(--input-bg)',
+                              borderColor: isTicked ? 'var(--accent-campus)' : 'var(--glass-border-strong)',
                               color: '#fff',
                             }}
                           >
@@ -1740,20 +1826,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <span
                                 className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                                 style={{
-                                  background: route.isMoving
+                                  background: route.isOffDuty
+                                    ? 'rgba(217, 119, 6, 0.14)'
+                                    : route.isMoving
                                     ? 'var(--accent-live-soft)'
                                     : route.isLive
-                                    ? 'rgba(59, 130, 246, 0.14)'
+                                    ? 'var(--accent-campus-soft)'
                                     : 'var(--input-bg)',
-                                  color: route.isMoving
+                                  color: route.isOffDuty
+                                    ? 'var(--accent-warn)'
+                                    : route.isMoving
                                     ? 'var(--accent-live)'
                                     : route.isLive
                                     ? 'var(--accent-campus)'
                                     : 'var(--text-muted)',
                                 }}
                               >
-                                {route.telemetry?.status || 'Scheduled'}
-                                {route.isMoving && route.telemetry?.speed_kmh
+                                {route.isOffDuty
+                                  ? 'Off Duty'
+                                  : route.telemetry?.status || 'Scheduled'}
+                                {!route.isOffDuty && route.isMoving && route.telemetry?.speed_kmh
                                   ? ` · ${Math.round(route.telemetry.speed_kmh)} km/h`
                                   : ''}
                               </span>
@@ -1764,14 +1856,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+                        <div className="flex shrink-0 flex-wrap items-center gap-1.5 self-end sm:self-center">
+                          {/* Running / Not Running (Off Duty) Switch */}
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isRunning}
+                            onClick={() => onSetRoutesDuty([route.id], !isRunning)}
+                            title={
+                              isRunning
+                                ? 'Bus is Running (On Duty) — click to turn off'
+                                : 'Bus is Off Duty (Not Running) — click to mark running'
+                            }
+                            className="st-press flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors"
+                            style={{
+                              background: isRunning
+                                ? 'var(--accent-live-soft)'
+                                : 'rgba(217, 119, 6, 0.14)',
+                              color: isRunning ? 'var(--accent-live)' : 'var(--accent-warn)',
+                              border: `1px solid ${
+                                isRunning
+                                  ? 'var(--accent-live-border)'
+                                  : 'rgba(217, 119, 6, 0.34)'
+                              }`,
+                            }}
+                          >
+                            <span
+                              className="relative inline-flex h-3.5 w-6 items-center rounded-full transition-colors"
+                              style={{
+                                background: isRunning ? 'var(--accent-live)' : 'var(--text-muted)',
+                              }}
+                            >
+                              <span
+                                className="inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform duration-150"
+                                style={{
+                                  transform: isRunning ? 'translateX(12px)' : 'translateX(2px)',
+                                }}
+                              />
+                            </span>
+                            <span>{isRunning ? 'Running' : 'Off Duty'}</span>
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => handleLocateOnOverview(route)}
                             title="Inspect on map"
                             className="liquid-pill st-press flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold"
                           >
-                            <MapPin size={12} style={{ color: 'var(--accent-live)' }} />
+                            <MapPin size={12} style={{ color: 'var(--accent-campus)' }} />
                             <span>Map</span>
                           </button>
 
@@ -1915,27 +2047,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                         <div className="text-right">
                           <div className="font-mono-num text-base font-bold tabular">
-                            {Math.round(tel?.speed_kmh ?? 0)}{' '}
-                            <span className="text-[11px] font-normal" style={{ color: 'var(--text-muted)' }}>
-                              km/h
-                            </span>
+                            {r.isOffDuty ? '—' : Math.round(tel?.speed_kmh ?? 0)}{' '}
+                            {!r.isOffDuty && (
+                              <span className="text-[11px] font-normal" style={{ color: 'var(--text-muted)' }}>
+                                km/h
+                              </span>
+                            )}
                           </div>
                           <span
                             className="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold"
                             style={{
-                              background: r.isMoving
+                              background: r.isOffDuty
+                                ? 'rgba(217, 119, 6, 0.14)'
+                                : r.isMoving
                                 ? 'var(--accent-live-soft)'
                                 : r.isLive
-                                ? 'rgba(59, 130, 246, 0.14)'
+                                ? 'var(--accent-campus-soft)'
                                 : 'var(--input-bg)',
-                              color: r.isMoving
+                              color: r.isOffDuty
+                                ? 'var(--accent-warn)'
+                                : r.isMoving
                                 ? 'var(--accent-live)'
                                 : r.isLive
                                 ? 'var(--accent-campus)'
                                 : 'var(--text-muted)',
                             }}
                           >
-                            {tel?.status || 'Offline'} · {tel?.freshness || 'N/A'}
+                            {r.isOffDuty
+                              ? 'Off Duty · Not Running'
+                              : `${tel?.status || 'Offline'} · ${tel?.freshness || 'N/A'}`}
                           </span>
                         </div>
                       </div>

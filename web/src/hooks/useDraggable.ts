@@ -17,29 +17,27 @@ const STORAGE_PREFIX = 'sagar_tracker_panel_';
 /** Keep at least this much of a panel on screen so it can never be lost. */
 const MIN_VISIBLE = 96;
 
-/* Motion constants, in px per frame at 60fps. A flick glides effortlessly and
-   slows under gentle friction; past an edge the panel is pulled back on a spring. */
-const FRICTION = 0.96;
-const EDGE_STIFFNESS = 0.12;
-const EDGE_DAMPING = 0.78;
-const REST_SPEED = 0.02;
-const OVERSHOOT = 0.42;
-const MAX_FLICK = 52;
+/* Restrained motion constants: smooth glide with calm settle, minimal bounce. */
+const FRICTION = 0.90;
+const EDGE_STIFFNESS = 0.14;
+const EDGE_DAMPING = 0.65;
+const REST_SPEED = 0.03;
+const OVERSHOOT = 0.18;
+const MAX_FLICK = 28;
 /** Velocity is measured over this window, so one stuttered frame can't skew it. */
 const VELOCITY_WINDOW_MS = 75;
 
-/* Jelly: the panel leans and stretches with its motion, then wobbles back to
-   shape on an underdamped spring. Displacement is spring travel, not screen px. */
-const JIGGLE_FOLLOW = 0.32;
-const JIGGLE_STIFFNESS = 0.18;
-const JIGGLE_DAMPING = 0.84;
-const JIGGLE_KICK = 0.45;
-const JIGGLE_MAX = 32;
-const JELLY_DEFORM = 0.0022;
-const TILT_PER_PX = 0.052;
-/* Snap-home rides the same kind of spring, so it lands with a wobble. */
-const HOME_STIFFNESS = 0.11;
-const HOME_DAMPING = 0.80;
+/* Subtle micro-lean that settles quickly without bouncy wobble. */
+const JIGGLE_FOLLOW = 0.16;
+const JIGGLE_STIFFNESS = 0.24;
+const JIGGLE_DAMPING = 0.60;
+const JIGGLE_KICK = 0.14;
+const JIGGLE_MAX = 10;
+const JELLY_DEFORM = 0.0007;
+const TILT_PER_PX = 0.015;
+/* Snap-home glides cleanly back without heavy bounce. */
+const HOME_STIFFNESS = 0.16;
+const HOME_DAMPING = 0.66;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
@@ -106,11 +104,11 @@ export function useDraggable(key: string, enabled = true) {
       return;
     }
 
-    const lift = dragging ? 1.015 : 1;
-    // Squash & stretch: lean along the axis of travel, thin across it.
-    const sx = clamp(1 + (Math.abs(jig.x) - Math.abs(jig.y)) * JELLY_DEFORM, 0.94, 1.06) * lift;
-    const sy = clamp(1 + (Math.abs(jig.y) - Math.abs(jig.x)) * JELLY_DEFORM, 0.94, 1.06) * lift;
-    const tilt = clamp(jig.x * TILT_PER_PX, -2, 2);
+    const lift = dragging ? 1.004 : 1;
+    // Subtle lean and stretch along axis of travel without excessive bounce.
+    const sx = clamp(1 + (Math.abs(jig.x) - Math.abs(jig.y)) * JELLY_DEFORM, 0.988, 1.012) * lift;
+    const sy = clamp(1 + (Math.abs(jig.y) - Math.abs(jig.x)) * JELLY_DEFORM, 0.988, 1.012) * lift;
+    const tilt = clamp(jig.x * TILT_PER_PX, -0.6, 0.6);
     node.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)}) rotate(${tilt.toFixed(3)}deg)`;
   }, []);
 

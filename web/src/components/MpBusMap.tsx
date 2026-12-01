@@ -1,11 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import mpBoundaryRaw from '../data/mp_boundary.json';
 import {
   BHOPAL_BOUNDS,
   CAMPUS,
-  MP_BOUNDS,
-  MP_FALLBACK_POLYGON,
 } from '../data/sagarService';
 import type {
   BusStop,
@@ -35,7 +32,7 @@ interface MpBusMapProps {
   onZoomChange?: (zoom: number) => void;
 }
 
-// Light mode uses clean Uber-style muted roadmap tiles (styled in index.css);
+// Light mode uses clean minimal daytime roadmap tiles (styled in index.css);
 // Dark & Satellite use keyless Leaflet tile endpoints styled in index.css.
 const BASEMAPS: Record<MapLayerMode, { url: string; subdomains: string[] }> = {
   LIGHT: {
@@ -133,39 +130,14 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     const fleetLayer = L.layerGroup().addTo(map);
     const userLayer = L.layerGroup().addTo(map);
 
-    // Subtle Madhya Pradesh outer border outline only (no area/district fill highlight)
-    try {
-      L.geoJSON(mpBoundaryRaw as GeoJSON.GeoJsonObject, {
-        style: {
-          color: '#06c167',
-          weight: 1.5,
-          opacity: 0.34,
-          dashArray: '6 6',
-          fill: false,
-          fillOpacity: 0,
-        },
-        interactive: false,
-      }).addTo(mpLayer);
-    } catch {
-      L.polygon(MP_FALLBACK_POLYGON, {
-        color: '#06c167',
-        weight: 1.5,
-        opacity: 0.32,
-        dashArray: '6 6',
-        fill: false,
-        fillOpacity: 0,
-        interactive: false,
-      }).addTo(mpLayer);
-    }
-
-    // SISTec GN Campus perimeter & beacon
+    // SISTec GN Campus perimeter & marker
     L.circle([CAMPUS.lat, CAMPUS.lng], {
       radius: 260,
-      color: '#3b82f6',
+      color: '#1e40af',
       weight: 1.5,
-      opacity: 0.5,
-      fillColor: '#3b82f6',
-      fillOpacity: 0.1,
+      opacity: 0.45,
+      fillColor: '#1e40af',
+      fillOpacity: 0.08,
       interactive: false,
     }).addTo(mpLayer);
 
@@ -183,7 +155,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       map.flyTo([CAMPUS.lat, CAMPUS.lng], 15, { duration: 0.65 });
     });
 
-    // Notify zoom changes without highlighting MP districts/cities over the basemap
     const syncZoomState = () => {
       mpHubLayer.clearLayers();
       onZoomChangeRef.current?.(map.getZoom());
@@ -283,13 +254,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
         : [24, 240]
       : [24, 24];
 
-    if (regionSignal.mode === 'MP') {
-      map.flyToBounds(MP_BOUNDS, {
-        paddingTopLeft: padTopLeft,
-        paddingBottomRight: padBottomRight,
-        duration: 0.75,
-      });
-    } else if (regionSignal.mode === 'BHOPAL') {
+    if (regionSignal.mode === 'BHOPAL') {
       map.flyToBounds(BHOPAL_BOUNDS, {
         paddingTopLeft: padTopLeft,
         paddingBottomRight: padBottomRight,
@@ -308,7 +273,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     else map.zoomOut();
   }, [zoomSignal]);
 
-  // Fly to searched city / stop / bus coordinates
+  // Fly to searched stop / bus coordinates
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focusCoordSignal) return;
@@ -341,6 +306,20 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     );
     const polyPoints = hasRoadGeometry ? routeGeometry!.polyline : stopPoints;
 
+    if (polyPoints.length > 1) {
+      const lineColor = activeRoute.isOffDuty
+        ? '#64748b'
+        : theme === 'light'
+        ? '#1e40af'
+        : '#60a5fa';
+      L.polyline(polyPoints, {
+        color: lineColor,
+        weight: 3.5,
+        opacity: activeRoute.isOffDuty ? 0.55 : 0.82,
+        dashArray: activeRoute.isOffDuty ? '6 6' : undefined,
+      }).addTo(layer);
+    }
+
     const animateNodes = animatedRouteIdRef.current !== activeRoute.id;
     animatedRouteIdRef.current = activeRoute.id;
 
@@ -354,7 +333,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       if (isLast && stop.name.toUpperCase().includes('SISTEC')) return;
 
       const nodeDelay = animateNodes
-        ? `animation-delay:${Math.min(index, 12) * 20}ms`
+        ? `animation-delay:${Math.min(index, 12) * 18}ms`
         : 'animation:none';
       const nodeMarker = L.marker([stop.lat, stop.lng], {
         zIndexOffset: isSelected ? 820 : 520,
@@ -386,8 +365,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       });
     });
 
-    // Fit map bounds when a new route is selected or its road geometry arrives,
-    // unless an explicit focus coordinate animation (Locate/Search stop) just fired.
     const fitKey = `${activeRoute.id}:${hasRoadGeometry ? 'road' : 'stops'}`;
     if (fittedRouteKeyRef.current !== fitKey) {
       fittedRouteKeyRef.current = fitKey;
@@ -418,9 +395,9 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
         map.flyTo([activeRoute.telemetry.lat, activeRoute.telemetry.lng], 14, { duration: 0.68 });
       }
     }
-  }, [selectedRoute?.id, selectedRoute?.stops, selectedStop, routeGeometry, theme]);
+  }, [selectedRoute?.id, selectedRoute?.stops, selectedRoute?.isOffDuty, selectedStop, routeGeometry, theme]);
 
-  // Diff & update live bus chips in place so 43 DOM markers aren't rebuilt on every telemetry tick
+  // Diff & update live bus chips in place
   useEffect(() => {
     const layer = fleetLayerRef.current;
     if (!layer) return;
@@ -430,10 +407,10 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     hasRenderedFleetRef.current = true;
 
     const visibleRoutes = showAllBuses
-      ? routes
+      ? routes.filter((r) => !r.isOffDuty || r.id === selectedRoute?.id)
       : selectedRoute
       ? routes.filter((r) => r.id === selectedRoute.id)
-      : routes;
+      : routes.filter((r) => !r.isOffDuty);
 
     const visibleMap = new Map<string, RouteWithTelemetry>();
     for (const r of visibleRoutes) {
@@ -442,7 +419,6 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       }
     }
 
-    // Remove stale markers no longer in view
     for (const [id, entry] of fleetMarkersRef.current.entries()) {
       if (!visibleMap.has(id)) {
         layer.removeLayer(entry.marker);
@@ -454,15 +430,19 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
     for (const route of visibleMap.values()) {
       const tel = route.telemetry!;
       const isSelected = selectedRoute?.id === route.id;
-      const dotColor = route.isMoving
-        ? '#06c167'
+      const dotColor = route.isOffDuty
+        ? '#94a3b8'
+        : route.isMoving
+        ? '#15803d'
         : route.isLive
-        ? '#3b82f6'
-        : '#71717a';
+        ? '#1e40af'
+        : '#64748b';
       const headingDeg = route.isMoving ? Math.round(tel.heading || 0) : -1;
-      const stateChar = route.isMoving ? 'M' : route.isLive ? 'A' : 'O';
+      const stateChar = route.isOffDuty ? 'D' : route.isMoving ? 'M' : route.isLive ? 'A' : 'O';
       const visualKey = `${isLight ? 'L' : 'D'}|${isSelected ? 'S' : ''}|${stateChar}|${route.shortNo}|${headingDeg}`;
-      const speedInfo = route.isMoving
+      const speedInfo = route.isOffDuty
+        ? 'Off Duty · Not Running'
+        : route.isMoving
         ? `${Math.round(tel.speed_kmh)} km/h`
         : tel.status || 'Scheduled';
       const tooltipKey = `${route.shortNo}|${route.area}|${speedInfo}|${route.driver.name}`;
@@ -479,9 +459,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
           className: '',
           html: `<div class="st-bus-chip ${isLight ? 'is-light' : ''} ${
             isSelected ? 'is-selected' : ''
-          }" style="${delayStyle}"><span class="st-bus-dot ${
-            route.isMoving ? 'is-moving' : ''
-          }" style="background:${dotColor}"></span><span>R${route.shortNo}</span>${headingArrow}</div>`,
+          } ${route.isOffDuty ? 'is-offduty' : ''}" style="${delayStyle}"><span class="st-bus-dot" style="background:${dotColor}"></span><span>R${route.shortNo}</span>${headingArrow}</div>`,
           iconSize: [0, 0],
         });
       };
@@ -545,9 +523,9 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
 
     L.circle([userPosition.lat, userPosition.lng], {
       radius: 120,
-      color: '#06c167',
+      color: '#1e40af',
       weight: 1.5,
-      fillColor: '#06c167',
+      fillColor: '#1e40af',
       fillOpacity: 0.14,
       interactive: false,
     }).addTo(layer);
@@ -556,7 +534,7 @@ export const MpBusMap: React.FC<MpBusMapProps> = ({
       radius: 6.5,
       color: '#ffffff',
       weight: 2.5,
-      fillColor: '#06c167',
+      fillColor: '#1e40af',
       fillOpacity: 1,
     }).addTo(layer);
   }, [userPosition]);

@@ -32,6 +32,7 @@ function createBlankRoute(existingIds: string[]): BusRoute {
     area: 'NEW CORRIDOR',
     vehicle_no: 'MP04 PA 0000',
     has_live_gps: true,
+    on_duty: true,
     driver: {
       name: 'SISTec Transport Driver',
       phone: '9893837199',
@@ -285,30 +286,59 @@ export const AdminRouteModal: React.FC<AdminRouteModalProps> = ({
                   Driver &amp; GPS Hardware
                 </span>
 
-                <button
-                  type="button"
-                  onClick={() => setDraft({ ...draft, has_live_gps: !draft.has_live_gps })}
-                  className="st-press flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors"
-                  style={{
-                    background: draft.has_live_gps
-                      ? 'var(--accent-live-soft)'
-                      : 'var(--glass-bg)',
-                    color: draft.has_live_gps ? 'var(--accent-live)' : 'var(--text-muted)',
-                    border: `1px solid ${
-                      draft.has_live_gps ? 'var(--accent-live-border)' : 'var(--glass-border)'
-                    }`,
-                  }}
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraft({ ...draft, on_duty: draft.on_duty === false ? true : false })
+                    }
+                    className="st-press flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors"
+                    style={{
+                      background:
+                        draft.on_duty !== false ? 'var(--accent-live-soft)' : 'var(--glass-bg)',
+                      color: draft.on_duty !== false ? 'var(--accent-live)' : 'var(--accent-warn)',
+                      border: `1px solid ${
+                        draft.on_duty !== false
+                          ? 'var(--accent-live-border)'
+                          : 'rgba(217, 119, 6, 0.35)'
+                      }`,
+                    }}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{
+                        background:
+                          draft.on_duty !== false ? 'var(--accent-live)' : 'var(--accent-warn)',
+                      }}
+                    />
+                    <span>{draft.on_duty !== false ? 'Running · On Duty' : 'Not Running · Off Duty'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDraft({ ...draft, has_live_gps: !draft.has_live_gps })}
+                    className="st-press flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors"
                     style={{
                       background: draft.has_live_gps
-                        ? 'var(--accent-live)'
-                        : 'var(--text-muted)',
+                        ? 'var(--accent-campus-soft)'
+                        : 'var(--glass-bg)',
+                      color: draft.has_live_gps ? 'var(--accent-campus)' : 'var(--text-muted)',
+                      border: `1px solid ${
+                        draft.has_live_gps ? 'var(--accent-campus-border)' : 'var(--glass-border)'
+                      }`,
                     }}
-                  />
-                  <span>{draft.has_live_gps ? 'Live GPS Enabled' : 'GPS Disabled'}</span>
-                </button>
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{
+                        background: draft.has_live_gps
+                          ? 'var(--accent-campus)'
+                          : 'var(--text-muted)',
+                      }}
+                    />
+                    <span>{draft.has_live_gps ? 'Live GPS Enabled' : 'GPS Disabled'}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

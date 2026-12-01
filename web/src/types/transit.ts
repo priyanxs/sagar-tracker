@@ -18,6 +18,7 @@ export interface BusRoute {
   area: string;
   vehicle_no: string;
   has_live_gps: boolean;
+  on_duty?: boolean;
   driver: DriverInfo;
   stops: BusStop[];
 }
@@ -44,6 +45,7 @@ export interface RouteWithTelemetry extends BusRoute {
   shortNo: string;
   isLive: boolean;
   isMoving: boolean;
+  isOffDuty: boolean;
 }
 
 export interface RouteGeometry {
@@ -53,7 +55,7 @@ export interface RouteGeometry {
 }
 
 export type MapLayerMode = 'LIGHT' | 'DARK' | 'SATELLITE';
-export type MapRegionMode = 'MP' | 'BHOPAL' | 'CAMPUS';
+export type MapRegionMode = 'BHOPAL' | 'CAMPUS';
 export type ThemeMode = 'dark' | 'light';
 
 export interface UserSession {
@@ -78,13 +80,6 @@ export interface HelpdeskContact {
   name: string;
   subtitle: string;
   phone: string;
-}
-
-export interface MpCityHub {
-  name: string;
-  lat: number;
-  lng: number;
-  tag: string;
 }
 
 export type AdminSection = 'OVERVIEW' | 'FLEET' | 'TELEMETRY' | 'DRIVERS' | 'ADVISORIES';
